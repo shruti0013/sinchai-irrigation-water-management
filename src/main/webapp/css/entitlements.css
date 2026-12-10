@@ -1,0 +1,93 @@
+/* Water Entitlement pages - built on the site theme variables (base.css). */
+body.ent-page{ height:auto; min-height:100dvh; }
+.ent-main{
+  max-width:1200px; margin:0 auto;
+  padding:clamp(18px,3vh,36px) clamp(16px,3vw,40px) 64px;
+  display:flex; flex-direction:column; gap:22px;
+}
+.ent-head{ display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:12px 24px; }
+.ent-head h1{ margin:8px 0 0; font-size:clamp(28px,4vw,44px); letter-spacing:-.03em; line-height:1.05; }
+.ent-head p{ margin:8px 0 0; color:var(--muted); font-size:14px; max-width:560px; line-height:1.55; }
+
+.ent-card{
+  border:1px solid var(--border); border-radius:18px; background:var(--surface);
+  padding:clamp(16px,2.4vw,28px); box-shadow:var(--shadow);
+}
+.ent-card > h2{ margin:0 0 4px; font-size:18px; letter-spacing:-.01em; }
+.ent-card > .sub{ margin:0 0 18px; color:var(--muted); font-size:13px; }
+
+/* alerts */
+.ent-alert{ padding:12px 16px; border-radius:12px; font-size:14px; border:1px solid; }
+.ent-alert.ok { background:var(--accent-soft); border-color:var(--accent-line); color:var(--accent-text); }
+.ent-alert.err{ background:rgba(255,123,114,.12); border-color:rgba(255,123,114,.45); color:var(--danger); }
+
+/* summary tiles */
+.ent-stats{ display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:14px; }
+.ent-stat{ border:1px solid var(--border); border-radius:14px; background:var(--surface); padding:14px 18px; }
+.ent-stat span{ display:block; font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+.ent-stat strong{ display:block; margin-top:4px; font-size:26px; letter-spacing:-.02em; }
+
+/* form */
+.ent-grid{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px 20px; }
+.ent-field{ display:flex; flex-direction:column; gap:6px; min-width:0; }
+.ent-field.full{ grid-column:1 / -1; }
+.ent-field > label, .ent-field > .lbl{ font-size:12.5px; font-weight:600; color:var(--muted); }
+.ent-field > label i{ color:var(--danger); font-style:normal; }
+.ent-input, .ent-field select, .ent-field textarea, .ent-toolbar input, .ent-toolbar select{
+  width:100%; height:44px; padding:0 14px; border-radius:10px;
+  border:1px solid var(--border-strong); background:var(--surface-2); color:var(--text);
+  font:inherit; font-size:14px; transition:border-color .15s, box-shadow .15s;
+}
+.ent-field textarea{ height:auto; min-height:90px; padding:12px 14px; resize:vertical; }
+.ent-input:focus, .ent-field select:focus, .ent-field textarea:focus,
+.ent-toolbar input:focus, .ent-toolbar select:focus{
+  outline:none; border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft);
+}
+.ent-input[readonly]{ opacity:.75; cursor:not-allowed; }
+.ent-pair{ display:grid; grid-template-columns:1fr 120px; gap:10px; }
+
+.ent-switch{ display:flex; align-items:center; gap:10px; height:44px; font-size:14px; cursor:pointer; }
+.ent-switch input{ width:18px; height:18px; accent-color:var(--accent); }
+.ent-actions{ display:flex; flex-wrap:wrap; gap:10px; margin-top:6px; }
+
+/* toolbar over the table */
+.ent-toolbar{ display:flex; flex-wrap:wrap; gap:10px; margin:0 0 14px; }
+.ent-toolbar input{ flex:2 1 240px; width:auto; }
+.ent-toolbar select{ flex:1 1 140px; width:auto; }
+.ent-count{ margin:0 0 10px; font-size:12.5px; color:var(--muted); }
+
+/* table */
+.ent-tablewrap{ overflow-x:auto; border:1px solid var(--border); border-radius:12px; }
+.ent-table{ width:100%; border-collapse:collapse; font-size:14px; min-width:760px; }
+.ent-table th{
+  text-align:left; padding:11px 14px; font-size:11px; letter-spacing:.1em; text-transform:uppercase;
+  color:var(--muted); background:var(--surface-2); border-bottom:1px solid var(--border); white-space:nowrap;
+}
+.ent-table td{ padding:12px 14px; border-bottom:1px solid var(--border); vertical-align:middle; }
+.ent-table tbody tr:last-child td{ border-bottom:0; }
+.ent-table tbody tr:hover{ background:var(--accent-soft); }
+.ent-table .num{ text-align:right; font-variant-numeric:tabular-nums; font-weight:600; }
+.ent-table .code{ font-family:Consolas,"SF Mono",Menlo,monospace; font-size:13px; color:var(--muted); }
+.ent-table .muted{ color:var(--muted); }
+.ent-table tr.is-off td:not(:last-child){ opacity:.6; }
+.ent-empty{ padding:28px 14px; text-align:center; color:var(--muted); }
+
+.badge{ display:inline-block; padding:3px 11px; border-radius:999px; font-size:12px; font-weight:600; }
+.badge.ok { background:var(--accent-soft); color:var(--accent-text); border:1px solid var(--accent-line); }
+.badge.off{ background:transparent; color:var(--muted); border:1px solid var(--border-strong); }
+
+/* WUA view: current entitlement cards */
+.ent-current{ display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:14px; }
+.ent-big{
+  border:1px solid var(--accent-line); border-radius:16px; padding:18px 20px;
+  background:radial-gradient(70% 90% at 90% 0%,var(--glow),transparent 70%),var(--surface);
+}
+.ent-big small{ display:block; font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); }
+.ent-big strong{ display:block; margin:6px 0 2px; font-size:34px; letter-spacing:-.03em; }
+.ent-big strong em{ font-style:normal; font-size:15px; color:var(--muted); margin-left:6px; font-weight:500; }
+.ent-big p{ margin:6px 0 0; font-size:12.5px; color:var(--muted); }
+
+@media (max-width:760px){
+  .ent-grid{ grid-template-columns:1fr; }
+  .ent-pair{ grid-template-columns:1fr 100px; }
+}

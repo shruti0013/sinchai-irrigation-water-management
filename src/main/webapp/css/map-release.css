@@ -1,0 +1,103 @@
+/* =========================================================
+   Release cycles on the map
+   1) "Release cycle" slide-out panel on the LEFT (opened from the toolbar, same as Layers / Filter)
+   2) release figures block at the top of the WUA information dock
+   3) fallback floating card (only used if map.jsp was not changed)
+   ========================================================= */
+
+/* ---------- 1. left panel ---------- */
+#releasePanel .panel-body{ padding:12px; }
+.rp{ display:flex; flex-direction:column; gap:10px; }
+.rp-field{ display:flex; flex-direction:column; gap:4px; }
+.rp-lbl{ font-size:11px; color:var(--muted); }
+.rp select.search-input{ width:100%; }
+
+.rp-playbar{ display:flex; gap:6px; }
+.rp-playbar .btn{ flex:1 1 0; padding:6px 4px; white-space:nowrap; }
+.rp-playbar .btn:disabled{ opacity:.45; cursor:default; }
+
+.rp-meta{ display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:12px; color:var(--muted); }
+.rp-seq{ min-height:1em; }
+.rp-speed{ display:flex; align-items:center; gap:6px; }
+.rp-speed select{ width:auto; padding:3px 6px; }
+
+.rp-summary{ border:1px solid var(--border); border-radius:12px; background:var(--surface-2); padding:10px 12px; }
+.rp-summary:empty{ display:none; }
+.rp-sum-top{ display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:14px; }
+.rp-sum-dates{ margin-top:2px; font-size:12px; color:var(--muted); }
+.rp-stats{ display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-top:10px; }
+.rp-stats div{ border:1px solid var(--border); border-radius:10px; padding:6px 8px; background:var(--surface); min-width:0; }
+.rp-stats span{ display:block; font-size:10px; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); }
+.rp-stats b{ display:block; margin-top:2px; font-size:14px; font-variant-numeric:tabular-nums; }
+.rp-unit{ margin-top:6px; font-size:11px; color:var(--muted); }
+
+.rp-legend{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px; font-size:12.5px; }
+.rp-legend li{ display:flex; align-items:center; gap:8px; }
+.rp-legend i{ width:16px; height:12px; border-radius:3px; border:2px solid; display:inline-block; flex:none; }
+.rp-legend span{ flex:1; }
+.rp-legend b{ font-variant-numeric:tabular-nums; }
+
+.rp-section{ margin-top:4px; padding-top:10px; border-top:1px solid var(--border);
+  font-size:11px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--accent-text); }
+.rp-check{ display:flex; align-items:flex-start; gap:8px; font-size:12.5px; cursor:pointer; }
+.rp-check input{ margin-top:2px; accent-color:var(--accent); }
+.rp-route{ font-size:12px; line-height:1.45; color:var(--text); }
+.rp-route:empty, .rp-note:empty{ display:none; }
+.rp-note{ font-size:12px; color:var(--muted); line-height:1.45; }
+
+/* colour key for the release route */
+.rp-keys i{ border:0; width:22px; height:6px; border-radius:99px; }
+.rp-keys .k-route{ background:rgb(225,29,72); box-shadow:0 0 0 2px #fff; }
+.rp-keys .k-inside{ background:rgb(255,214,10); box-shadow:0 0 0 2px rgba(30,30,30,.7); }
+.rp-keys .k-entry{ width:12px; height:12px; border-radius:2px; transform:rotate(45deg); background:rgb(255,214,10); box-shadow:0 0 0 2px rgb(30,30,30); margin:0 5px; }
+
+.rp-keys .k-idle{ width:22px; height:0; border:0; border-top:3px dashed rgb(110,118,128); border-radius:0; background:none; }
+.rp-version{ margin-top:2px; font-size:10px; color:var(--muted); text-align:right; opacity:.7; }
+
+/* status pills (cycle status) */
+.rp-pill{ display:inline-block; padding:2px 10px; border-radius:99px; font-size:11px; font-weight:700; white-space:nowrap;
+  border:1px solid var(--border); color:var(--muted); background:transparent; }
+.rp-pill-draft{ color:#9aa5b1; border-color:rgba(154,165,177,.5); background:rgba(154,165,177,.12); }
+.rp-pill-schedule-generated{ color:#5aa2ee; border-color:rgba(47,127,208,.5); background:rgba(47,127,208,.14); }
+.rp-pill-confirmed{ color:#e0a21a; border-color:rgba(224,162,26,.5); background:rgba(224,162,26,.14); }
+.rp-pill-closed{ color:#4cc38a; border-color:rgba(46,158,107,.55); background:rgba(46,158,107,.14); }
+.rp-pill-cancelled{ color:#ff8a8a; border-color:rgba(230,90,90,.5); background:rgba(230,90,90,.12); }
+
+.relmap-bar{ height:8px; border-radius:99px; background:var(--border); margin-top:6px; overflow:hidden; }
+.relmap-bar i{ display:block; height:100%; background:var(--accent); }
+
+/* ---------- 2. release block at the top of the WUA dock ---------- */
+html body .map-shell #wuaInfoPanel{ height:clamp(300px, 52%, 480px) !important; }   /* a little taller so nothing is squeezed */
+
+#wuaInfoPanel .rc{ margin:12px 18px 6px; border:1px solid var(--border); border-radius:12px; background:var(--surface-2); overflow:hidden; }
+#wuaInfoPanel .rc-head{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:9px 14px;
+  border-bottom:1px solid var(--border); font-size:13px; }
+#wuaInfoPanel .rc-title{ color:var(--muted); }
+#wuaInfoPanel .rc-title b{ color:var(--text); }
+#wuaInfoPanel .rc-state{ display:inline-block; margin:10px 14px 0; padding:3px 12px; border-radius:99px; font-size:12px; font-weight:700; border:1px solid; }
+#wuaInfoPanel .rc-st-participating{ color:#a58bff; background:rgba(124,92,255,.16); border-color:rgba(124,92,255,.55); }
+#wuaInfoPanel .rc-st-pending{ color:#e0a21a; background:rgba(224,162,26,.15); border-color:rgba(224,162,26,.5); }
+#wuaInfoPanel .rc-st-fulfilled{ color:#4cc38a; background:rgba(46,158,107,.15); border-color:rgba(46,158,107,.55); }
+#wuaInfoPanel .rc-st-none{ color:var(--muted); background:rgba(138,148,160,.14); border-color:rgba(138,148,160,.5); }
+
+#wuaInfoPanel .rc-grid{ display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:6px 28px; padding:8px 14px 14px; }
+#wuaInfoPanel .rc-col h4{ margin:6px 0 4px; font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--accent-text); }
+#wuaInfoPanel .rc-row{ display:flex; justify-content:space-between; align-items:baseline; gap:12px; padding:6px 0; border-bottom:1px dashed var(--border); font-size:13px; }
+#wuaInfoPanel .rc-row span{ color:var(--muted); }
+#wuaInfoPanel .rc-row b{ font-variant-numeric:tabular-nums; white-space:nowrap; color:var(--text); }
+#wuaInfoPanel .rc-pct{ margin-top:10px; font-size:12.5px; color:var(--text); }
+
+#wuaInfoPanel .rc-hint{ padding:12px 14px 14px; font-size:13px; line-height:1.5; color:var(--muted); }
+#wuaInfoPanel .rc-hint b{ color:var(--text); }
+
+/* ---------- 3. fallback floating card ---------- */
+.relmap{ position:absolute; top:12px; right:12px; width:300px; max-width:calc(100% - 90px); z-index:250;
+  background:var(--surface); color:var(--text); border:1px solid var(--border); border-radius:14px; box-shadow:var(--shadow); overflow:hidden; }
+.relmap[hidden]{ display:none; }
+.relmap-head{ padding:10px 14px; border-bottom:1px solid var(--border); font-size:14px; }
+.relmap-body{ padding:12px; max-height:calc(100vh - 220px); overflow:auto; }
+
+@media (max-width:760px){
+  .rp-stats{ grid-template-columns:1fr 1fr 1fr; }
+  #wuaInfoPanel .rc{ margin:10px 10px 4px; }
+}

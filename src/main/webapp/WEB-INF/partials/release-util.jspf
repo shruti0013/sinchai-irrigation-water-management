@@ -1,0 +1,33 @@
+<%-- Small formatting helpers for the dam / release pages (declarations only). --%>
+<%!
+    static String n(java.math.BigDecimal v) {
+        return v == null ? "&mdash;" : v.setScale(3, java.math.RoundingMode.HALF_UP).toPlainString();
+    }
+    static String n1(java.math.BigDecimal v) {
+        return v == null ? "&mdash;" : v.setScale(1, java.math.RoundingMode.HALF_UP).toPlainString();
+    }
+    static String n2(java.math.BigDecimal v) {
+        return v == null ? "&mdash;" : v.setScale(2, java.math.RoundingMode.HALF_UP).toPlainString();
+    }
+    static String cycleLabel(String s) {
+        if ("DRAFT".equals(s)) return "Draft";
+        if ("SCHEDULE_GENERATED".equals(s)) return "Schedule Generated";
+        if ("CONFIRMED".equals(s)) return "Confirmed";
+        if ("CLOSED".equals(s)) return "Closed";
+        if ("CANCELLED".equals(s)) return "Cancelled";
+        return s == null ? "" : s;
+    }
+    static String entryLabel(String s) {
+        if ("PENDING".equals(s)) return "Pending";
+        if ("PROPOSED".equals(s)) return "Scheduled";
+        if ("RELEASED".equals(s)) return "Released";
+        if ("NOT_RELEASED".equals(s)) return "Not released";
+        if ("FULFILLED".equals(s)) return "Fulfilled";
+        return s == null ? "" : s;
+    }
+    static String pctOf(java.math.BigDecimal part, java.math.BigDecimal whole) {
+        if (whole == null || whole.signum() <= 0 || part == null) return "0";
+        double p = part.doubleValue() * 100.0 / whole.doubleValue();
+        return String.valueOf(Math.max(0, Math.min(100, Math.round(p))));
+    }
+%>

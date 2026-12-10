@@ -1,0 +1,44 @@
+/* Admin console - extends entitlements.css (same tokens, both themes). */
+.adm-roles{ display:flex; flex-wrap:wrap; gap:8px; }
+.badge.r-admin{ background:rgba(63,139,201,.14); color:var(--info-deep,#7cc0f5); border:1px solid rgba(63,139,201,.45); }
+.badge.r-wrd  { background:rgba(214,158,46,.14); color:#9a6a00; border:1px solid rgba(214,158,46,.5); }
+.badge.r-wua  { background:var(--accent-soft); color:var(--accent-text); border:1px solid var(--accent-line); }
+:root[data-theme="dark"] .badge.r-wrd{ color:#f0c36d; }
+.badge.s-off{ background:transparent; color:var(--danger); border:1px solid rgba(255,123,114,.5); }
+
+.adm-actions{ display:flex; flex-wrap:wrap; gap:6px; justify-content:flex-end; }
+.adm-actions form{ margin:0; }
+.adm-actions .btn{ white-space:nowrap; }
+.btn-danger{ background:transparent; color:var(--danger); border:1px solid rgba(255,123,114,.55); }
+.btn-danger:hover{ background:rgba(255,123,114,.12); }
+.adm-you{ font-size:12px; color:var(--muted); font-style:italic; }
+
+/* one-time credentials box */
+.adm-creds{
+  border:1px dashed var(--accent-line); background:var(--accent-soft);
+  border-radius:14px; padding:16px 18px; display:flex; flex-wrap:wrap; gap:14px 28px; align-items:center;
+}
+.adm-creds b{ display:block; font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); margin-bottom:2px; }
+.adm-creds code{ font-family:Consolas,"SF Mono",Menlo,monospace; font-size:17px; font-weight:700; color:var(--text); }
+.adm-creds p{ flex:1 1 260px; margin:0; font-size:12.5px; color:var(--muted); line-height:1.5; }
+
+/* create form: show the WUA picker only for role = wua */
+#wuaPicker[hidden]{ display:none; }
+
+/* reset-password dialog */
+.adm-dialog{
+  border:1px solid var(--border-strong); border-radius:18px; background:var(--surface); color:var(--text);
+  padding:24px; width:min(420px,92vw); box-shadow:var(--shadow);
+}
+.adm-dialog::backdrop{ background:rgba(8,16,26,.5); }
+.adm-dialog h3{ margin:0 0 14px; font-size:18px; }
+
+/* overview shortcut cards */
+.adm-links{ display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:14px; }
+.adm-link{
+  display:block; padding:18px 20px; border:1px solid var(--border); border-radius:16px; background:var(--surface);
+  color:var(--text); text-decoration:none; transition:border-color .15s, transform .15s;
+}
+.adm-link:hover{ border-color:var(--accent); transform:translateY(-2px); }
+.adm-link strong{ display:block; font-size:16px; margin-bottom:4px; }
+.adm-link span{ font-size:13px; color:var(--muted); line-height:1.5; }

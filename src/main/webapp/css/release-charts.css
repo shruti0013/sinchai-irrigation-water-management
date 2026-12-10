@@ -1,0 +1,88 @@
+/* Release charts - simple bars. Colours: blue = available, orange = scheduled, green = released. */
+.rc-page{--c-av:#2a78d6;--c-sc:#eb6834;--c-rl:#1baf7a;--c-rem:rgba(128,128,128,.28);--rc-ink:var(--text,#0b0b0b);--rc-ink2:var(--muted,#52514e)}
+:root[data-theme="dark"] .rc-page{--c-av:#3987e5;--c-sc:#d95926;--c-rl:#199e70}
+.rc-page .ent-card{margin-bottom:18px}
+.rc-page h2{margin:0 0 6px}
+.rc-note,.rc-help{color:var(--rc-ink2);font-size:14px;margin:8px 0 12px;max-width:80ch}
+.rc-empty{color:var(--rc-ink2);padding:8px 0}
+
+/* legend */
+.rc-legend{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;margin:0 0 14px;color:var(--rc-ink2)}
+.rc-legend .sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.sw-rel{background:var(--c-rl)}.sw-rem{background:var(--c-rem)}.sw-av{background:var(--c-av)}.sw-sc{background:var(--c-sc)}
+
+/* 1. count cards */
+.rc-counts{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-top:10px}
+.rc-count{border:1px solid rgba(128,128,128,.3);border-left-width:6px;border-radius:12px;padding:14px 16px}
+.rc-count.rc-fulfilled{border-left-color:var(--c-rl)}
+.rc-count.rc-partial{border-left-color:var(--c-sc)}
+.rc-count.rc-pending{border-left-color:#8a8a8a}
+.rc-count-note{display:block;margin-top:4px;color:var(--rc-ink2);font-size:11px;line-height:1.3}
+.rc-num{font-size:34px;font-weight:700;line-height:1.1}
+.rc-lbl{font-weight:600;margin-top:2px}
+.rc-sub{font-size:13px;color:var(--rc-ink2)}
+
+/* 2. WUA rows */
+.rc-row{display:grid;grid-template-columns:minmax(150px,230px) 1fr minmax(170px,240px);gap:14px;align-items:center;padding:10px 0;border-top:1px solid rgba(128,128,128,.2)}
+.rc-row:first-of-type{border-top:0}
+.rc-name{display:flex;flex-direction:column;gap:2px}
+.rc-code{font-size:12px;color:var(--rc-ink2)}
+.rc-track{background:rgba(128,128,128,.12);border-radius:7px;height:22px;overflow:hidden}
+.rc-row .rc-track{background:transparent}
+.rc-bar{display:flex;height:22px;border-radius:7px;overflow:hidden;background:var(--c-rem);min-width:4px}
+.rc-seg-rel{background:var(--c-rl);height:100%}
+.rc-seg-rem{flex:1}
+.rc-info{display:flex;flex-direction:column;gap:1px}
+.rc-pct{font-size:20px}
+.rc-fig{font-size:12.5px;color:var(--rc-ink2)}
+
+/* 3. cycles */
+.rc-cycle{border-top:1px solid rgba(128,128,128,.2);padding:12px 0}
+.rc-cycle:first-of-type{border-top:0}
+.rc-chead{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.rc-cdate{font-size:13px;color:var(--rc-ink2)}
+.rc-badge{font-size:12px;border-radius:999px;padding:2px 10px;border:1px solid rgba(128,128,128,.4)}
+.rc-badge.st-closed{border-color:var(--c-rl);color:var(--c-rl)}
+.rc-badge.st-confirmed{border-color:var(--c-av);color:var(--c-av)}
+.rc-line{display:grid;grid-template-columns:84px 1fr 120px;gap:10px;align-items:center;margin:4px 0}
+.rc-lname{font-size:13px;color:var(--rc-ink2)}
+.rc-line .rc-track{height:14px}
+.rc-fill{height:100%;border-radius:7px}
+.rc-av{background:var(--c-av)}.rc-sc{background:var(--c-sc)}.rc-rl{background:var(--c-rl)}
+.rc-val{font-size:13px;text-align:right;font-variant-numeric:tabular-nums}
+
+/* 4. history table */
+.rc-hsub{font-size:11px;font-weight:400;color:var(--rc-ink2)}
+.rc-total{font-weight:700}
+
+@media (max-width:760px){
+  .rc-row{grid-template-columns:1fr}
+  .rc-line{grid-template-columns:70px 1fr 100px}
+}
+
+.rc-print-button{align-self:center}
+.rc-table-export [data-export-mode="pdf"]{display:none!important}
+@media print{
+  @page{size:landscape;margin:10mm}
+  html:has(body[data-wrd-chart-printing]),body[data-wrd-chart-printing]{height:auto!important;min-height:0!important;overflow:visible!important;background:#fff!important;color:#173c36!important}
+  body[data-wrd-chart-printing]>*:not(.site-header):not(main.rc-page){display:none!important}
+  body[data-wrd-chart-printing]>.site-header{display:none!important}
+  body[data-wrd-chart-printing] main.rc-page{display:block!important;width:100%!important;max-width:none!important;height:auto!important;min-height:0!important;margin:0!important;padding:0!important;overflow:visible!important;background:#fff!important;color:#173c36!important}
+  body[data-wrd-chart-printing] .wrd-title{display:block!important;margin:0 0 8mm!important}
+  body[data-wrd-chart-printing] .wrd-title>h1{font-size:22pt!important;color:#126359!important}
+  body[data-wrd-chart-printing] .wrd-title>:not(h1){display:none!important}
+  body[data-wrd-chart-printing] .wrd-kpis{display:block!important;break-after:avoid}
+  body[data-wrd-chart-printing] .rc-counts{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:3mm!important;margin:0 0 6mm!important}
+  body[data-wrd-chart-printing] .rc-count{padding:3mm!important;background:#fff!important;color:#173c36!important;break-inside:avoid}
+  body[data-wrd-chart-printing] .rc-num{font-size:16pt!important}
+  body[data-wrd-chart-printing] .wrd-charts-grid{display:block!important;width:100%!important;overflow:visible!important}
+  body[data-wrd-chart-printing] .wrd-charts-grid>.ent-card{display:block!important;width:100%!important;max-height:none!important;min-height:0!important;margin:0 0 7mm!important;padding:4mm!important;overflow:visible!important;background:#fff!important;color:#173c36!important;break-inside:avoid;page-break-inside:avoid}
+  body[data-wrd-chart-printing] .wrd-charts-grid>section:last-child{break-before:page;page-break-before:always}
+  body[data-wrd-chart-printing] #wrdWeekly,body[data-wrd-chart-printing] #chCycle{display:block!important;min-height:0!important;height:auto!important;overflow:visible!important}
+  body[data-wrd-chart-printing] .wrd-week-bars{display:flex!important;height:58mm!important;min-height:58mm!important;overflow:visible!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  body[data-wrd-chart-printing] .rc-row{break-inside:avoid;grid-template-columns:38mm 1fr 42mm!important}
+  body[data-wrd-chart-printing] .rc-track,body[data-wrd-chart-printing] .rc-bar,body[data-wrd-chart-printing] .rc-seg,body[data-wrd-chart-printing] .rc-fill,body[data-wrd-chart-printing] .wrd-week-pair span{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  body[data-wrd-chart-printing] .rc-hist{width:100%!important;min-width:0!important;font-size:8pt!important}
+  body[data-wrd-chart-printing] .rc-hist :is(th,td){padding:2mm 1.5mm!important;white-space:normal!important}
+  body[data-wrd-chart-printing] :is(.rc-print-button,.rc-table-export){display:none!important}
+}

@@ -1,0 +1,105 @@
+/* =========================================================
+   MAP POLISH  (loaded last on map.jsp)
+   - scale bar and basemap button never overlap
+   - the Esri credit is a thin, transparent line on the map (no separate strip above the table)
+   - compact bottom table (header controls smaller, 5+ rows visible)
+   - smaller coordinates box, compact legend, release-panel legend / path boxes
+   ========================================================= */
+
+/* ---------- Esri credit: kept (it is a licence requirement) but small and see-through ---------- */
+.map-workbench .esri-attribution {
+  background: transparent !important;
+  font-size: 9px !important; line-height: 1.2 !important;
+  padding: 0 6px !important; min-height: 0 !important; height: auto !important;
+  opacity: .72; text-shadow: 0 0 3px var(--surface), 0 0 3px var(--surface);
+  pointer-events: none;
+}
+.map-workbench .esri-attribution a { pointer-events: auto; }
+.map-workbench .esri-attribution__sources,
+.map-workbench .esri-attribution__powered-by { font-size: 9px !important; }
+
+/* ---------- bottom-right stack: basemap button on the bottom, scale bar right above it ---------- */
+.map-workbench #mapBasemap {
+  right: 12px; bottom: 18px; max-width: none; white-space: nowrap;
+  padding: 4px 9px; font-size: 11px; line-height: 1.3;
+}
+.map-workbench .scale-box {
+  right: 12px; bottom: 50px; left: auto;
+  transform: scale(.8); transform-origin: bottom right;
+  padding: 3px 6px; border-radius: 7px; pointer-events: none;
+}
+.map-workbench #basemapPanel { right: 12px; bottom: 84px; top: auto !important; }
+
+/* ---------- coordinates: smaller ---------- */
+.map-workbench .coord-bar {
+  left: 72px; bottom: 18px; gap: 7px; padding: 3px 9px; border-radius: 8px; font-size: 11px;
+}
+.map-workbench .coord-bar .tag { font-size: 9.5px; padding-right: 7px; letter-spacing: .1em; }
+.map-workbench .coord-bar .val { min-width: 0; font-size: 11px; }
+.map-workbench .status { bottom: 18px; }
+
+/* ---------- bottom table: compact controls so at least 5 rows show ---------- */
+#mapHistory.map-history-open { flex: 0 0 clamp(200px, 31dvh, 320px); max-height: 42%; }
+#mapHistory { padding: 4px 10px 5px; font-size: 11.5px; }
+#mapHistory header { padding: 2px 0 4px; gap: 5px; }
+#mapHistory header strong { font-size: 12.5px; }
+#mapHistory :is(button, input, select) {
+  height: 26px; padding: 0 8px; font-size: 11.5px; line-height: 1; border-radius: 6px; box-sizing: border-box;
+}
+#mapHistory .map-record-views button { padding: 0 9px; }
+#mapHistory .map-history-tools { gap: 5px; flex-wrap: nowrap; }
+#mapHistory .map-history-tools input[type="search"] { width: 150px; }
+#mapHistory .map-history-tools select { max-width: 140px; }
+#mapHistory #mapHistoryClose { width: 26px; padding: 0; font-size: 15px; }
+.map-history-layout { gap: 8px; padding: 0 2px 2px; grid-template-columns: minmax(150px, 17%) minmax(0, 1fr); }
+#mapHistory .map-history-layout #mapHistorySummary { padding: 3px 8px; }
+#mapHistorySummary > div { padding: 3px 0; }
+#mapRequestRows :is(th, td), #mapHistoryRows :is(th, td) { padding: 3px 8px !important; font-size: 11.5px !important; line-height: 1.25; }
+#mapRequestRows th, #mapHistoryRows th { top: 0; z-index: 1; }
+.history-released, .history-scheduled, .history-partial { padding: 0 7px; font-size: 11px; }
+@media (max-height: 700px) { #mapHistory.map-history-open { flex-basis: 195px; max-height: 46%; } }
+
+/* ---------- PDF / CSV buttons inside the table header ---------- */
+#mapHistory .sc-export-icon { width: 30px; min-width: 30px; padding: 0; }
+
+/* ---------- legend panel: compact, same rhythm as the Layers panel ---------- */
+.map-workbench #legendPanel { width: min(320px, calc(100% - 76px)); max-height: none; }
+.map-workbench #legendPanel .panel-body { padding: 6px 9px 8px; overflow: auto; max-height: calc(100dvh - 260px); }
+#legendHost .layer-group { padding: 2px 4px 4px; }
+#legendHost .lg-item { padding: 3px 4px; border-top: 1px solid var(--border); }
+#legendHost .lg-item:first-of-type { border-top: 0; }
+#legendHost .lg-head { display: flex; align-items: center; gap: 8px; font-size: 12px; min-height: 20px; }
+#legendHost .lg-head img { width: 18px; height: 18px; object-fit: contain; flex: 0 0 auto; }
+#legendHost .lg-classes { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 8px; margin: 3px 0 2px 26px; }
+#legendHost .lg-cls { display: flex; align-items: center; gap: 5px; font-size: 11px; line-height: 1.15; min-width: 0; }
+#legendHost .lg-cls img { width: 14px; height: 14px; object-fit: contain; flex: 0 0 auto; }
+#legendHost .lg-cls span { overflow-wrap: anywhere; }
+
+/* ---------- filter panel ---------- */
+#filterPanel .flt-lbl small { font-weight: 400; opacity: .8; }
+#filterPanel select:disabled { opacity: .55; cursor: not-allowed; }
+#filterPanel .flt-lbl { margin: 10px 0 4px; }
+
+/* ---------- release cycle card: legend + path buttons ---------- */
+#sidebar .relmap-head .rm-head-tools { display: inline-flex; align-items: center; gap: 6px; }
+#sidebar .relmap-head .rm-ic {
+  width: 30px; height: 30px; padding: 0; display: inline-grid; place-items: center; cursor: pointer;
+  border: 1px solid var(--border-strong, var(--border)); border-radius: 50%;
+  background: var(--surface-2, var(--surface)); color: var(--accent-text, var(--text));
+}
+#sidebar .relmap-head .rm-ic svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#sidebar .relmap-head .rm-ic:hover, #sidebar .relmap-head .rm-ic[aria-expanded="true"] { background: var(--accent-soft); }
+#sidebar .relmap-head #relMapToggle { width: 30px; height: 30px; }
+.rm-box { border: 1px solid var(--border); border-radius: 9px; padding: 7px 9px; background: var(--surface-2, var(--surface)); font-size: 11.5px; max-height: 210px; overflow: auto; }
+.rm-box[hidden] { display: none !important; }
+.rm-box-title { font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 2px 0 4px; }
+.rm-box-title:not(:first-child) { margin-top: 8px; }
+.rm-key { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.rm-key li { display: flex; align-items: center; gap: 8px; line-height: 1.25; }
+.rm-key li span { flex: 1; min-width: 0; }
+.rm-key li b { font-variant-numeric: tabular-nums; }
+.rm-sw { width: 20px; height: 13px; border: 2px solid; border-radius: 3px; flex: 0 0 auto; box-sizing: border-box; }
+.rm-ln { width: 20px; border-radius: 3px; flex: 0 0 auto; }
+.rm-path { margin: 0; padding-inline-start: 20px; display: grid; gap: 3px; }
+.rm-path li::marker { color: var(--accent-text); font-weight: 700; }
+.rm-empty { margin: 0; color: var(--muted); line-height: 1.4; }

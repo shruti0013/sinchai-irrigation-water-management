@@ -1,0 +1,66 @@
+body.portal-has-nav main.workspace { padding: 8px 14px 10px; }
+.workspace-heading { display:flex; align-items:baseline; flex-wrap:wrap; gap:6px; margin:0 0 6px; }
+body main.workspace h1 { margin:0; font-size:20px; }
+.workspace-heading span { color:var(--muted); font-size:12px; }
+.workspace-kpis { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:7px; margin-bottom:7px; }
+.workspace-kpis > div { background:var(--surface); border:1px solid var(--border); border-radius:7px; padding:7px 9px; min-height:67px; }
+.workspace-kpis span { display:block; font-size:9px; text-transform:uppercase; letter-spacing:.055em; color:var(--muted); font-weight:700; }
+.workspace-kpis strong { font-size:17px; font-variant-numeric:tabular-nums; }
+.workspace-kpis small { font-size:10px; white-space:nowrap; }
+.workspace-kpis .workspace-live { background:#106456; color:#fff; border-color:#106456; }
+.workspace-kpis .workspace-live span { color:#fff; }
+.workspace-trend { display:grid; grid-template-columns:minmax(0,2.8fr) minmax(190px,1fr); gap:8px; }
+body main.workspace .ent-card { border-radius:7px; padding:8px 10px; margin:0 0 7px; }
+body main.workspace h2 { font-size:13px; margin:0; white-space:normal; }
+.workspace-filters,.workspace-readings-head { display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
+.workspace-readings-head { justify-content:space-between; margin-bottom:6px; }
+.workspace-readings-head small { font-weight:400; color:var(--muted); }
+.workspace :is(input,select,button) { font:inherit; }
+.workspace-filters :is(input,select,button),.workspace-pagination button {
+  color:var(--text); background:var(--surface); border:1px solid var(--border);
+  border-radius:5px; padding:3px 6px; min-height:24px; font-size:10px;
+}
+.workspace .rel-chart-head { gap:5px; }
+.workspace .rel-tabs { gap:3px; }
+.workspace .rel-tab { font-size:9px; padding:2px 6px; }
+.workspace .rel-chart { margin-top:4px; }
+.workspace .rel-chart svg { height:clamp(125px,28vh,235px); }
+.workspace .rel-chart .line-prev { stroke:#3384c5; }
+.workspace .rel-legend { font-size:10px; margin:4px 0; }
+.workspace .rel-legend .k-prev { border-color:#3384c5; }
+.workspace-comparison dl { margin:5px 0 7px; }
+.workspace-comparison dl div { display:flex; justify-content:space-between; gap:6px; border-bottom:1px solid var(--border); padding:4px 0; font-size:11px; }
+.workspace-comparison dt { color:var(--muted); }
+.workspace-comparison dd { margin:0; font-weight:700; text-align:right; white-space:nowrap; }
+.workspace-meter { position:relative; height:8px; border-radius:12px; background:var(--info-soft); }
+.workspace-meter i { background:#126359; height:100%; display:block; border-radius:12px; }
+.workspace-meter b { position:absolute; top:-2px; width:2px; height:12px; background:#3384c5; }
+.workspace-meter-label { display:flex; justify-content:space-between; font-size:9px; color:var(--muted); margin-top:4px; }
+.workspace-readings .ent-tablewrap { max-height: min(28vh,280px); overflow:auto; }
+body main.workspace #workspaceReadingTable :is(th,td) { padding:3px 7px; font-size:11px; white-space:nowrap !important; }
+.workspace-readings thead th { position:sticky; top:0; }
+.workspace-readings tbody tr:nth-child(even) { background:var(--surface-2); }
+.workspace-pagination { display:flex; justify-content:flex-end; align-items:center; gap:5px; margin-top:5px; font-size:10px; }
+.workspace-pagination button:disabled { opacity:.45; }
+@media (max-width:1120px) { .workspace-kpis { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media (min-width:970px) { .workspace-kpis { grid-template-columns:repeat(6,minmax(0,1fr)); } }
+@media (max-width:720px) { .workspace-trend { grid-template-columns:1fr; } }
+@media (max-width:450px) { .workspace-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+.workspace [hidden] { display:none !important; }
+.workspace .rel-chart { height:clamp(125px,28vh,235px); }
+.workspace .rel-chart svg { width:100%; height:100%; }
+@media (min-width:970px) and (min-height:510px) {
+  body.portal-has-nav main.workspace {
+    display:flex; flex-direction:column; overflow:hidden; gap:0; padding:7px 13px 9px;
+  }
+  .workspace-heading,.workspace-kpis,.workspace-trend { flex:none; }
+  .workspace-kpis > div { min-height:62px; }
+  .workspace .rel-chart { height:clamp(105px, calc(45dvh - 80px), 330px); }
+  .workspace .rel-legend + p { font-size:9px !important; margin-top:3px !important; }
+  body main.workspace .workspace-readings {
+    display:flex; flex:1 1 0; flex-direction:column; min-height:0; margin-bottom:0;
+  }
+  .workspace-readings-head,.workspace-pagination { flex:none; }
+  #readingPanel { display:flex; flex:1 1 0; flex-direction:column; min-height:0; }
+  .workspace-readings .ent-tablewrap { flex:1 1 0; min-height:0; max-height:none; overflow-x:auto; overflow-y:hidden; }
+}

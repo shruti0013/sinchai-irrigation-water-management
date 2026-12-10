@@ -1,0 +1,199 @@
+/* ===== Login + Register (same visual system as landing) ===== */
+.auth{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr}
+.auth-art{
+  position:relative;display:flex;flex-direction:column;justify-content:space-between;
+  padding:clamp(20px,4vh,40px) clamp(20px,4vw,56px);border-right:1px solid var(--border);overflow:hidden;
+  background:radial-gradient(60% 50% at 35% 55%,var(--glow),transparent 70%),var(--bg-soft);
+}
+.auth-art .globe-bg{position:absolute;right:-18%;bottom:-14%;width:min(70%,60vh);opacity:.7;pointer-events:none}
+.auth-copy{position:relative;display:flex;flex-direction:column;gap:clamp(12px,2.4vh,24px)}
+.auth-copy .display{font-size:clamp(44px,min(6.4vw,11vh),96px)}
+.auth-copy .lede{max-width:460px}
+.auth-art .coord{position:relative}
+
+.auth-panel{display:flex;flex-direction:column;padding:clamp(16px,3vh,28px) clamp(20px,4vw,64px);min-height:0}
+.auth-top{display:flex;justify-content:space-between;align-items:center}
+.back-link{font-size:13px;color:var(--muted)}.back-link:hover{color:var(--text)}
+.auth-form-wrap{flex:1;display:flex;align-items:center}
+.auth-form{width:100%;max-width:460px;display:flex;flex-direction:column;gap:clamp(10px,2vh,18px)}
+.auth-form h2{margin:0;font-size:clamp(30px,5vh,46px);letter-spacing:-.03em;line-height:1.05}
+.auth-form .sub{margin:0;color:var(--muted);font-size:14px}
+.field{display:flex;flex-direction:column;gap:7px}
+.field label{font-size:13px;font-weight:600}
+.field input{
+  height:clamp(44px,6.4vh,54px);padding:0 16px;border-radius:12px;
+  border:1px solid var(--border-strong);background:var(--surface);color:var(--text);
+  transition:border-color .2s,box-shadow .2s;
+}
+.field input::placeholder{color:var(--faint)}
+.field input:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.auth-form .btn{width:100%;border-radius:12px;height:clamp(46px,6.6vh,54px)}
+.divider{display:flex;align-items:center;gap:12px;font-size:10px;letter-spacing:.2em;color:var(--faint)}
+.divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--border)}
+.alt{text-align:center;font-size:14px;color:var(--muted)}
+.alt a{color:var(--accent-text);font-weight:600}
+.msg{padding:10px 14px;border-radius:10px;font-size:13px;border:1px solid}
+.msg.error{color:var(--danger);border-color:var(--danger);background:color-mix(in srgb,var(--danger) 10%,transparent)}
+.msg.info{color:var(--accent-text);border-color:var(--accent-line);background:var(--accent-soft)}
+
+@media (max-width:900px){
+  .auth{grid-template-columns:1fr}
+  .auth-art{display:none}
+}body.portal-signin { display:flex; flex-direction:column; min-height:100dvh; height:auto; overflow:auto; }
+.portal-signin .signin-header { flex:none; min-height:54px; justify-content:space-between; }
+.portal-signin .signin-header .portal-title {display:none}
+.portal-signin .auth {width:min(1040px,100%); margin:auto; padding:clamp(14px,4vw,42px); gap:20px; align-items:stretch;}
+.portal-signin .auth-art {justify-content:center;border:1px solid var(--border);border-radius:16px;background:var(--accent-soft);}
+.portal-signin .auth-art .display {font-size:clamp(28px,4vw,48px);line-height:1.07;}
+.portal-signin .auth-art .lede {font-size:15px;}
+.portal-signin .auth-panel {border:1px solid var(--border);border-radius:16px;background:var(--surface);padding:clamp(18px,3vw,36px);}
+.portal-signin .auth-form h2 {font-size:28px}
+.portal-signin .auth-form {max-width:none}
+@media(max-width:900px) {
+  .portal-signin .auth {max-width:530px;gap:10px}
+  .portal-signin .auth-art {display:flex;padding:15px 20px}
+  .portal-signin .auth-copy {gap:7px}
+}
+
+/* Reference sign-in landing page */
+.portal-signin {
+  --signin-bg:#f5f4ef; --signin-panel:#fff; --signin-ink:#172f2d; --signin-muted:#506b67;
+  --signin-line:#cbdad4; --signin-grid:rgba(21,105,91,.16); --signin-teal:#12685d;
+  min-height:100dvh; height:100dvh; overflow:hidden; background:var(--signin-bg); color:var(--signin-ink);
+}
+:root[data-theme="dark"] .portal-signin {
+  --signin-bg:#102723; --signin-panel:#193a34; --signin-ink:#e8f3ef; --signin-muted:#b2c9c1;
+  --signin-line:#395b53; --signin-grid:rgba(149,207,190,.16); --signin-teal:#14796b;
+}
+.portal-signin .signin-header {
+  box-sizing:border-box; width:100%; height:72px; min-height:72px; flex:0 0 72px;
+  padding:0 16px; border-bottom:1px solid #d2a34b; background:var(--signin-panel);
+}
+.portal-signin .signin-header .portal-title {display:none}
+.portal-signin .signin-header .brand {gap:9px; color:var(--signin-ink); text-decoration:none}
+.portal-signin .signin-header .brand-word {font-size:22px; font-weight:700; letter-spacing:-.03em}
+.portal-signin .signin-header .brand-mark {width:34px;height:34px;border-radius:9px}
+.portal-signin .signin-header .header-actions {gap:10px}
+.portal-signin .auth-top {justify-content:flex-end}
+.portal-signin .auth-top .portal-language {align-self:center}
+.portal-signin .signin-main {
+  box-sizing:border-box; flex:1 1 auto; min-height:0; width:100%; display:grid;
+  grid-template-columns:minmax(0,1.08fr) minmax(520px,.92fr); align-items:center; gap:24px;
+  padding:30px clamp(32px,4.2vw,86px) 18px; overflow:hidden;
+}
+.portal-signin .signin-intro {position:relative;z-index:2;display:flex;flex-direction:column;gap:26px;min-width:0;max-width:980px}
+.portal-signin .signin-project {display:flex;align-items:center;gap:16px;color:var(--signin-teal);font-size:15px;font-weight:700;letter-spacing:.23em;text-transform:uppercase}
+.portal-signin .signin-project::before {content:"";width:11px;height:11px;border-radius:50%;background:var(--signin-teal);flex:none}
+.portal-signin .signin-headline {display:flex;flex-direction:column;gap:6px;margin:0;font-size:clamp(58px,6.05vw,126px);line-height:.99;letter-spacing:-.065em;color:var(--signin-ink)}
+.portal-signin .signin-headline .headline-solid,.portal-signin .signin-headline .outline {display:block;white-space:nowrap}
+.portal-signin .signin-headline .outline {color:transparent;-webkit-text-stroke:1.5px #5f7b75;font-weight:500}
+:root[data-theme="dark"] .portal-signin .signin-headline .outline {-webkit-text-stroke-color:#9abbb0}
+.portal-signin .signin-lede {max-width:650px;margin:0;color:var(--signin-muted);font-size:clamp(18px,1.35vw,25px);line-height:1.6}
+.portal-signin .signin-visual {position:relative;align-self:stretch;min-height:0;}
+.portal-signin .signin-globe {position:absolute;inset:0;pointer-events:none}
+.portal-signin .globe-disc {
+  position:absolute;left:12%;top:8%;width:min(66%,620px);aspect-ratio:1;border:1.5px solid rgba(21,105,91,.35);
+  border-radius:50%;overflow:hidden;background-color:rgba(211,230,222,.5);
+  background-image:repeating-linear-gradient(0deg,transparent 0 calc(12.5% - 1px),var(--signin-grid) calc(12.5% - 1px) 12.5%),repeating-linear-gradient(90deg,transparent 0 calc(12.5% - 1px),var(--signin-grid) calc(12.5% - 1px) 12.5%);
+}
+:root[data-theme="dark"] .portal-signin .globe-disc {background-color:rgba(36,85,74,.38);border-color:rgba(149,207,190,.4)}
+.portal-signin .globe-ring {position:absolute;left:calc(12% - 5%);top:calc(8% - 5%);width:min(76%,714px);aspect-ratio:1;border:1.5px solid rgba(21,105,91,.15);border-radius:50%}
+.portal-signin .globe-ring.ring-two {left:calc(12% - 10%);top:calc(8% - 10%);width:min(86%,806px)}
+.portal-signin .globe-ring.ring-three {left:calc(12% - 15%);top:calc(8% - 15%);width:min(96%,898px)}
+.portal-signin .globe-pin {position:absolute;width:16px;height:16px;border-radius:50%;background:var(--signin-teal);box-shadow:0 0 0 11px rgba(21,105,91,.12)}
+.portal-signin .pin-one {left:23%;top:25%}.portal-signin .pin-two {left:47%;top:54%}.portal-signin .pin-three {left:17%;top:75%}
+.portal-signin .globe-coordinate {position:absolute;z-index:1;color:var(--signin-teal);font:500 16px/1.2 Consolas,"SFMono-Regular",monospace;letter-spacing:.12em;white-space:nowrap}
+.portal-signin .globe-coordinate.north {left:20%;top:3%}.portal-signin .globe-coordinate.east {left:8%;bottom:7%}
+.portal-signin .signin-card {
+  position:absolute;z-index:3;top:16%;right:0;width:min(426px,53%);box-sizing:border-box;
+  padding:42px;border:1px solid var(--signin-line);border-radius:28px;background:color-mix(in srgb,var(--signin-panel) 96%,transparent);
+  box-shadow:0 22px 60px rgba(25,55,48,.12);backdrop-filter:blur(5px)
+}
+.portal-signin .signin-form {display:flex;flex-direction:column;gap:18px;width:100%;max-width:none}
+.portal-signin .signin-form h2 {margin:0;color:var(--signin-ink);font-size:36px;line-height:1.1;letter-spacing:-.04em}
+.portal-signin .signin-sub {margin:-8px 0 0;color:var(--signin-muted);font-size:16px}
+.portal-signin .signin-form .field {gap:8px}
+.portal-signin .signin-form .field label {font-size:16px;color:var(--signin-ink)}
+.portal-signin .signin-form .field input {height:60px;border:1px solid #9eb4ad;border-radius:16px;background:var(--signin-panel);color:var(--signin-ink);font-size:17px}
+.portal-signin .signin-form .field input:focus {border-color:var(--signin-teal);box-shadow:0 0 0 3px rgba(18,104,93,.13)}
+.portal-signin .signin-submit {display:flex;align-items:center;justify-content:center;gap:14px;width:100%;min-height:64px;margin-top:8px;border:0;border-radius:999px;background:var(--signin-teal);color:white;font-size:17px;font-weight:700;cursor:pointer}
+.portal-signin .signin-submit:hover {filter:brightness(1.06);transform:translateY(-1px)}
+.portal-signin .signin-submit span:last-child {font-size:23px;line-height:1}
+.portal-signin .signin-features {box-sizing:border-box;flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0 clamp(32px,4.2vw,86px);border-top:1px solid var(--signin-line)}
+.portal-signin .signin-features article {display:flex;gap:24px;min-height:98px;padding:23px 0 14px;color:var(--signin-ink)}
+.portal-signin .signin-features article+article {padding-left:42px;border-left:1px solid var(--signin-line)}
+.portal-signin .feature-number {color:var(--signin-teal);font:500 16px/1.3 Consolas,"SFMono-Regular",monospace}
+.portal-signin .signin-features h2 {margin:0 0 4px;font-size:21px;line-height:1.2}
+.portal-signin .signin-features p {margin:0;color:var(--signin-muted);font-size:16px}
+.portal-signin .signin-footer {box-sizing:border-box;display:flex;justify-content:space-between;gap:12px;flex:none;padding:15px clamp(32px,4.2vw,86px);border-top:1px solid var(--signin-line);color:#66807a;font-size:13px;letter-spacing:.16em;text-transform:uppercase}
+:root[data-theme="dark"] .portal-signin .signin-footer {color:var(--signin-muted)}
+@media(max-width:1150px) {
+  .portal-signin .signin-main {grid-template-columns:minmax(0,1fr) minmax(430px,.95fr);padding-inline:34px}
+  .portal-signin .signin-card {width:min(390px,60%);padding:30px}
+  .portal-signin .signin-headline {font-size:clamp(54px,6vw,78px)}
+  .portal-signin .signin-features,.portal-signin .signin-footer {margin-inline:34px;padding-inline:0}
+}
+@media(max-width:850px) {
+  .portal-signin {height:auto;min-height:100dvh;overflow:auto}
+  .portal-signin .signin-main {flex:none;min-height:0;grid-template-columns:1fr;padding:42px 24px 28px;gap:30px;overflow:visible}
+  .portal-signin .signin-intro {gap:18px}
+  .portal-signin .signin-headline {font-size:clamp(48px,10vw,76px)}
+  .portal-signin .signin-visual {min-height:490px}
+  .portal-signin .globe-disc {left:8%;top:0;width:min(74%,470px)}
+  .portal-signin .globe-ring {left:calc(8% - 5%);top:-5%;width:min(84%,532px)}
+  .portal-signin .globe-ring.ring-two {left:calc(8% - 10%);top:-10%;width:min(94%,594px)}
+  .portal-signin .globe-ring.ring-three {left:calc(8% - 15%);top:-15%;width:min(104%,656px)}
+  .portal-signin .signin-card {top:35px;right:0;width:min(400px,76%);padding:28px}
+  .portal-signin .signin-features {grid-template-columns:1fr;margin-inline:24px}
+  .portal-signin .signin-features article {min-height:0;padding:14px 0}
+  .portal-signin .signin-features article+article {padding-left:0;border-left:0;border-top:1px solid var(--signin-line)}
+  .portal-signin .signin-footer {margin-inline:24px;padding:14px 0;letter-spacing:.08em}
+}
+@media(max-width:520px) {
+  .portal-signin .signin-header {padding-inline:12px}
+  .portal-signin .signin-header .brand-word {font-size:19px}
+  .portal-signin .signin-header .header-actions {gap:6px}
+  .portal-signin .signin-main {padding-inline:18px}
+  .portal-signin .signin-project {font-size:11px;letter-spacing:.16em}
+  .portal-signin .signin-visual {min-height:430px}
+  .portal-signin .signin-card {top:45px;width:92%;padding:24px;border-radius:22px}
+  .portal-signin .signin-form h2 {font-size:30px}
+  .portal-signin .signin-footer {font-size:10px;flex-wrap:wrap}
+  .portal-signin .signin-footer span:nth-child(2) {order:3;width:100%}
+}
+
+/* Keep the three feature summaries compact so the sign-in card and footer fit. */
+.portal-signin .signin-features article {min-height:68px;padding:14px 0 9px;gap:16px}
+.portal-signin .signin-features article+article {padding-left:28px}
+.portal-signin .signin-features h2 {font-size:19px;margin-bottom:2px}
+.portal-signin .signin-features p {font-size:14px;line-height:1.35}
+.portal-signin .feature-number {font-size:14px}
+.portal-signin .signin-footer {padding-top:11px;padding-bottom:11px;font-size:12px}
+.portal-signin .signin-card {top:8%;padding:30px;border-radius:24px}
+.portal-signin .signin-form {gap:13px}
+.portal-signin .signin-form h2 {font-size:34px}
+.portal-signin .signin-sub {margin-top:-5px}
+.portal-signin .signin-form .field {gap:6px}
+.portal-signin .signin-form .field input {height:52px;border-radius:14px}
+.portal-signin .signin-submit {min-height:56px;margin-top:3px}
+@media(max-height:850px) and (min-width:851px) {
+  .portal-signin .signin-header {height:64px;min-height:64px;flex-basis:64px}
+  .portal-signin .signin-main {padding-top:18px;padding-bottom:10px;gap:16px}
+  .portal-signin .signin-intro {gap:18px}
+  .portal-signin .signin-headline {font-size:clamp(54px,5.2vw,100px)}
+  .portal-signin .signin-card {top:4%;padding:24px}
+  .portal-signin .signin-form {gap:10px}
+  .portal-signin .signin-form .field input {height:48px}
+  .portal-signin .signin-submit {min-height:50px}
+  .portal-signin .signin-features article {min-height:60px;padding-top:10px;padding-bottom:8px}
+  .portal-signin .signin-footer {padding-top:8px;padding-bottom:8px}
+}
+@media(max-width:850px) {
+  .portal-signin .signin-card {top:35px;padding:26px}
+  .portal-signin .signin-features article {min-height:0;padding:12px 0}
+  .portal-signin .signin-features article+article {padding-left:0}
+}
+@media(max-width:520px) {
+  .portal-signin .signin-card {top:45px;padding:22px}
+  .portal-signin .signin-features {margin-inline:18px}
+}

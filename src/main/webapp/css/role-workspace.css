@@ -1,0 +1,115 @@
+body[data-portal-workspace] main {max-width:none;width:100%;padding:14px 20px}
+body[data-portal-workspace] .site-header .portal-logout {background:#bd3041;color:#fff;border-radius:7px}
+body[data-portal-workspace] main > :is(.ent-card,.water-card) {border-radius:10px;padding:12px;box-shadow:none}
+body[data-portal-workspace] main > :is(.ent-head,.page-header) h1 {margin:0 0 6px;font-size:clamp(22px,2vw,30px)}
+body[data-portal-workspace] :is(.ent-table,.requests-table) tbody tr:nth-child(even) {background:var(--surface-2)}
+body[data-portal-workspace] :is(.ent-table,.requests-table) thead th {background:var(--info-soft);color:var(--info-deep);font-size:11px;text-transform:uppercase;letter-spacing:.025em}
+body[data-portal-workspace] :is(.ent-toolbar,.portal-table-tools) {display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:8px 0}
+body[data-portal-workspace] :is(.ent-toolbar,.portal-table-tools) input[type="search"] {margin-inline-start:auto}
+body[data-portal-workspace] :is(.ent-toolbar,.portal-table-tools) select {width:auto;max-width:240px}
+body[data-portal-workspace] .ent-count:empty {display:none}
+body[data-portal-workspace] :is(.ent-stat,.ent-big,.dam-tile) {background:var(--surface);border:1px solid var(--border);border-radius:9px}
+body[data-portal-workspace] .request-form {width:100%;max-width:none}
+body[data-portal-workspace] .request-form .form-grid {grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+body[data-portal-workspace] .request-form textarea {min-height:38px}
+body[data-portal-workspace] .role-support {margin:0 0 8px;color:var(--muted);font-size:13px}
+.role-support summary {cursor:pointer}
+.role-card-heading {display:flex;align-items:center;justify-content:space-between;gap:10px}
+.role-view-only {background:var(--warn-soft,#fff4ce)}
+.role-overview-grid {display:grid;grid-template-columns:minmax(210px,2fr) minmax(0,3fr);gap:12px}
+.role-overview-grid > section {min-width:0}
+.role-bar-chart {display:flex;align-items:flex-end;gap:10%;justify-content:center;min-height:235px;padding:20px 12px}
+.role-bar-chart div {display:grid;justify-items:center;gap:6px;min-width:50px;font-size:12px}
+.role-bar-chart i {width:100%;background:#177969;border-radius:4px 4px 0 0;min-height:1px}
+.role-bar-chart div:last-child i {background:#54ab88}
+.adm-dialog .ent-grid {grid-template-columns:1fr}
+.adm-dialog::backdrop {background:rgba(9,42,39,.55)}
+.role-print-report {display:none}
+@media(max-width:800px){
+  .role-overview-grid {grid-template-columns:1fr}
+  body[data-portal-workspace] .request-form .form-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media print {
+  @page {margin:14mm}
+  body.role-printing > :not(.role-print-report) {display:none!important}
+  body.role-printing {height:auto!important;overflow:visible!important;display:block!important;padding:0!important;background:#fff!important;color:#152f2d!important}
+  body.role-printing .role-print-report {display:block;font-family:"Nirmala UI","Noto Sans Devanagari",Mangal,Arial,sans-serif}
+  .role-print-report > strong {display:block;color:#105e4f;font-size:22pt;border-bottom:2px solid #105e4f}
+  .role-print-report p {font-size:10pt}
+  .role-print-report table {width:100%;border-collapse:collapse;font-size:9pt}
+  .role-print-report thead {display:table-header-group}
+  .role-print-report :is(td,th) {padding:5px;border-bottom:1px solid #dce8e5;text-align:left}
+  .role-print-report tr {break-inside:avoid}
+  .role-print-report :is(th,tbody tr:nth-child(even)) {background:#e7f0ee;print-color-adjust:exact}
+}
+.role-metrics {grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px}
+.role-metrics :is(.ent-stat,.dam-tile) {padding:9px 12px}
+.role-metrics :is(.ent-stat,.dam-tile) strong {font-size:20px;margin:3px 0 0}
+.role-entitlement label {display:block;font-size:12px;color:var(--muted)}
+.role-entitlement select {margin-top:4px;width:100%}
+.role-request-balance {font-size:13px;color:var(--accent-text);margin:6px 0}
+.role-request-balance:empty {display:none}
+@media screen and (min-width:901px) {
+  body[data-portal-workspace] main > :is(.ent-card,.water-card):last-child:has(.portal-table-scroll) {display:flex;flex:1 0 auto;flex-direction:column}
+  body[data-portal-workspace] main > :is(.ent-card,.water-card):last-child .portal-table-scroll {flex:1 1 auto;min-height:160px}
+}
+body[data-portal-workspace] main {padding:12px 16px;gap:8px}
+body[data-portal-workspace] main > :is(.ent-head,.page-header) {margin:0 0 2px;min-height:0;padding:0}
+body[data-portal-workspace] main > :is(.ent-head,.page-header) h1 {font-size:23px!important;line-height:1.2;margin:0}
+body[data-portal-workspace] .ent-head > div {display:flex;gap:10px;align-items:center;flex:1}
+body[data-portal-workspace] .ent-head .role-view-only {margin-inline-start:auto}
+body[data-portal-workspace] main :is(.ent-card,.water-card) {padding:10px 13px;margin-block:0 6px}
+body[data-portal-workspace] main :is(.ent-card,.water-card) h2 {font-size:15px;margin:0 0 4px}
+body[data-portal-workspace] .ent-count[data-count-for] {display:none}
+body[data-portal-workspace] :is(.ent-toolbar,.portal-table-tools) {gap:6px;margin:3px 0 7px}
+body[data-portal-workspace] :is(.ent-toolbar,.portal-table-tools) select {order:0;flex:0 1 auto;min-width:90px;max-width:175px}
+body[data-portal-workspace] :is(.ent-toolbar,.portal-table-tools) input[type="search"] {order:1;flex:0 1 220px;width:220px;min-width:120px}
+body[data-portal-workspace] :is(.ent-toolbar,.portal-table-tools) :is(button,[aria-label="Rows per page"]) {order:2;flex:0 0 auto;width:auto}
+body[data-portal-workspace] .ent-toolbar #addUserButton {order:3}
+body[data-portal-workspace] :is(.ent-toolbar,.portal-table-tools,.request-form) :is(button,select,input,output) {font-size:12px;min-height:29px;padding:4px 8px;border-radius:5px}
+body[data-portal-workspace] main :is(.ent-table,.requests-table) :is(th,td) {padding:4px 8px;font-size:12px;line-height:1.25}
+body[data-portal-workspace] main .badge {padding:2px 7px;line-height:1.15;font-size:11px}
+body[data-portal-workspace] main .ent-stats {margin:0 0 2px}
+body[data-portal-workspace] main .ent-stat {border-inline-start-width:1px;padding:6px 10px}
+body[data-portal-workspace] main .ent-stat > span {text-transform:none;letter-spacing:0;font-size:11px}
+body[data-portal-workspace] main .ent-stat > strong {font-size:18px;margin-block:2px 0;line-height:1.1}
+body[data-portal-workspace] .request-form {margin:0}
+body[data-portal-workspace] .request-form .form-group {display:grid;gap:3px;margin:0}
+body[data-portal-workspace] .request-form .form-group label {font-size:11px;margin:0}
+body[data-portal-workspace] .request-form input[type=text] {width:100%}
+body[data-portal-workspace] .request-form .submit-btn {width:auto;min-width:0;margin:0}
+body[data-portal-workspace] .request-form output {background:var(--surface-2);border:1px solid var(--border);display:block}
+.role-form-actions {display:flex;justify-content:flex-end;gap:6px;margin-top:7px}
+.role-request-fields .role-year {order:0}
+.role-request-fields .role-season {order:1}
+.role-request-fields .role-crop {order:2}
+.role-request-fields .role-period {order:3}
+.role-request-fields .role-demand {order:4}
+.role-request-fields .role-area {order:5}
+.role-request-fields .role-remarks {order:6;grid-column:span 2}
+.role-account-actions summary {cursor:pointer;font-size:12px;list-style:none}
+.role-account-actions summary::after {content:" ▾"}
+.role-account-actions .btn {font-size:11px;min-height:24px;padding:3px 6px}
+body[data-portal-workspace]:has(#recentRequests) .role-overview-grid {flex:1}
+body[data-portal-workspace]:has(#recentRequests) .role-overview-grid > section {display:flex;flex-direction:column}
+body[data-portal-workspace]:has(#recentRequests) .role-bar-chart {flex:1;align-items:end;margin:auto 0;max-height:260px}
+body[data-portal-workspace] .role-support {margin:0 0 3px;font-size:11px}
+@media(max-width:520px){ .role-request-fields .role-remarks {grid-column:1/-1} }
+.role-status-approved {background:#d6efdf;color:#176244}
+.role-status-partial {background:#dceafd;color:#254a79}
+.role-status-pending {background:#fff0c9;color:#754a08}
+.role-status-rejected {background:#fce2e0;color:#992335}
+@media print {html:has(body.role-printing) {height:auto!important;overflow:visible!important}}
+
+/* Compact WUA profile and request form controls. */
+body[data-portal-workspace]:has(.profile-grid) .water-page {max-width:none;padding:10px 14px 24px}
+body[data-portal-workspace]:has(.profile-grid) .page-header {margin:0 0 8px}
+body[data-portal-workspace]:has(.profile-grid) .page-header h1 {font-size:23px;margin:0 0 4px}
+body[data-portal-workspace] .profile-grid {grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+body[data-portal-workspace] .profile-item {padding:7px 10px;border-radius:7px;min-width:0}
+body[data-portal-workspace] .profile-item span {font-size:10px;margin-bottom:2px}
+body[data-portal-workspace] .profile-item strong {font-size:13px;line-height:1.25;overflow-wrap:anywhere}
+body[data-portal-workspace] .role-period input[readonly],
+body[data-portal-workspace] .role-area input[readonly] {background:var(--surface-2);color:var(--text);opacity:1}
+.role-balance-season {margin:0 0 3px;color:var(--muted);font-size:12px}
+@media(max-width:900px){body[data-portal-workspace] .profile-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}

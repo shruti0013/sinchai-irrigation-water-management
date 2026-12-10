@@ -1,0 +1,21 @@
+target/
+*.class
+
+.idea/
+.vscode/
+
+*.log
+
+.env
+application.properties
+
+cp.txt
+# Builds and local configuration
+*.war
+*.zip
+build/
+.env.*
+!.env.example
+*.dump
+*.backup
+*.mp4

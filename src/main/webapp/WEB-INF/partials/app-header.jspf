@@ -1,0 +1,36 @@
+<%-- Shared site header + small HTML-escape helper for the entitlement pages.
+     The including page must define:  ctx, role, username, navActive --%>
+<%!
+    static String h(Object o) {
+        if (o == null) { return ""; }
+        return String.valueOf(o).replace("&", "&amp;").replace("<", "&lt;")
+                .replace(">", "&gt;").replace("\"", "&quot;").replace("'", "&#39;");
+    }
+%>
+<header class="site-header">
+  <%@ include file="/WEB-INF/partials/brand.jspf" %>
+  <div class="header-actions">
+    <nav class="site-nav">
+      <a class="nav-link" href="<%= ctx %>/dashboard.jsp">Workspace</a>
+      <a class="nav-link" href="<%= ctx %>/map.jsp">Map</a>
+      <% if ("wua".equalsIgnoreCase(role)) { %>
+        <a class="nav-link" href="<%= ctx %>/wua/requests">Water Requests</a>
+        <a class="nav-link <%= "entitlements".equals(navActive) ? "active" : "" %>" href="<%= ctx %>/wua/entitlements">Water Entitlement</a>
+        <a class="nav-link <%= "releases".equals(navActive) ? "active" : "" %>" href="<%= ctx %>/wua/releases">My Schedule</a>
+      <% } else if ("wrd".equalsIgnoreCase(role)) { %>
+        <a class="nav-link" href="<%= ctx %>/wrd/requests">Water Requests</a>
+        <a class="nav-link <%= "entitlements".equals(navActive) ? "active" : "" %>" href="<%= ctx %>/wrd/entitlements">Water Entitlement</a>
+        <a class="nav-link <%= "releases".equals(navActive) ? "active" : "" %>" href="<%= ctx %>/wrd/releases">Release Cycles</a>
+      <% } else if ("admin".equalsIgnoreCase(role)) { %>
+
+        <a class="nav-link" href="<%= ctx %>/admin/users">Users</a>
+        <a class="nav-link" href="<%= ctx %>/admin/requests">Water Requests</a>
+        <a class="nav-link" href="<%= ctx %>/admin/entitlements">Water Entitlement</a>
+        <a class="nav-link" href="<%= ctx %>/admin/releases">Release Cycles</a>
+      <% } %>
+    </nav>
+    <%@ include file="/WEB-INF/partials/theme-toggle.jspf" %>
+    <div class="user-chip"><small>Signed in &middot; <%= h("wrd".equalsIgnoreCase(role) ? "WRD" : "admin".equalsIgnoreCase(role) ? "Administrator" : "WUA") %></small><strong><%= h(username) %></strong></div>
+    <a class="btn btn-ghost btn-sm" href="<%= ctx %>/logout">Logout</a>
+  </div>
+</header>

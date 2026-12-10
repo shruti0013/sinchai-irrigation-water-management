@@ -1,0 +1,239 @@
+/* ===== GIS base: tokens, brand, theme toggle, buttons, header ===== */
+:root, :root[data-theme="dark"] {
+  --bg:#080b09; --bg-soft:#0d120f; --surface:#111813; --surface-2:#172019;
+  --text:#f3f6ef; --muted:#97a398; --faint:#5f6b61;
+  --accent:#bbe96b; --accent-ink:#0b1405; --accent-text:#bbe96b;
+  --accent-soft:rgba(187,233,107,.12); --accent-line:rgba(187,233,107,.35);
+  --border:rgba(255,255,255,.09); --border-strong:rgba(255,255,255,.18);
+  --outline:rgba(243,246,239,.55); --grid:rgba(187,233,107,.13);
+  --glow:rgba(187,233,107,.10); --shadow:0 12px 40px rgba(0,0,0,.45);
+  --danger:#ff7b72; color-scheme:dark;
+}
+:root{--line:var(--border)}
+/* ---- LIGHT THEME: clean government-portal look (white surfaces, deep green primary, steel-blue secondary) ---- */
+:root[data-theme="light"] {
+  --bg:#f6f8f9; --bg-soft:#e9f1f6; --surface:#ffffff; --surface-2:#f1f5f8;
+  --text:#14293b; --muted:#4b6073; --faint:#8697a6;
+  --accent:#0a6b4c; --accent-ink:#ffffff; --accent-text:#0a6b4c;
+  --accent-soft:rgba(10,107,76,.09); --accent-line:rgba(10,107,76,.34);
+  --info:#3f8bc9; --info-deep:#1f5f96; --info-soft:#e6f0f9;
+  --border:#dbe4ea; --border-strong:#b8c8d3;
+  --outline:#0a6b4c; --grid:rgba(63,139,201,.20);
+  --glow:rgba(63,139,201,.14); --shadow:0 1px 2px rgba(20,41,59,.06),0 10px 28px rgba(20,41,59,.09);
+  --danger:#b3261e; color-scheme:light;
+}
+
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  background:var(--bg); color:var(--text);
+  font-family:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  -webkit-font-smoothing:antialiased; transition:background .25s,color .25s;
+}
+a{color:inherit;text-decoration:none}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* themed scrollbar (only visible where content really overflows) */
+*{scrollbar-width:thin;scrollbar-color:var(--border-strong) transparent}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:var(--border-strong);border-radius:8px}
+::-webkit-scrollbar-track{background:transparent}
+
+/* fit-to-viewport pages: no accidental scrollbar on desktop */
+.page-fit{height:100dvh;overflow:hidden;display:flex;flex-direction:column}
+@media (max-width:900px),(max-height:620px){
+  .page-fit{height:auto;min-height:100dvh;overflow:auto}
+}
+
+/* ---- Brand (single component) ---- */
+.brand{display:inline-flex;align-items:center;gap:14px}
+.brand-mark{
+  width:40px;height:40px;border-radius:50%;
+  border:1.5px solid var(--accent-line); background:var(--accent-soft);
+  display:grid;place-items:center;
+  font-weight:700;font-size:17px;color:var(--accent-text);
+}
+.brand-word{font-weight:700;font-size:19px;letter-spacing:.32em;color:var(--text)}
+
+/* ---- Theme toggle ---- */
+.theme-toggle{
+  display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;
+  border-radius:999px;border:1px solid var(--border-strong);
+  background:var(--surface);color:var(--text);cursor:pointer;font-size:13px;
+  transition:border-color .2s,background .2s;
+}
+.theme-toggle:hover{border-color:var(--accent-line);background:var(--accent-soft)}
+.theme-toggle .ico{width:16px;height:16px;fill:none;stroke:var(--accent-text);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+:root[data-theme="dark"] .ico-sun,:root[data-theme="dark"] .tt-light{display:none}
+:root[data-theme="light"] .ico-moon,:root[data-theme="light"] .tt-dark{display:none}
+
+/* ---- Buttons ---- */
+.btn{
+  display:inline-flex;align-items:center;justify-content:space-between;gap:16px;
+  height:48px;padding:0 24px;border-radius:999px;border:1px solid transparent;
+  font-weight:600;font-size:15px;cursor:pointer;transition:transform .15s,background .2s,border-color .2s;
+}
+.btn-primary{background:var(--accent);color:var(--accent-ink)}
+.btn-primary:hover{transform:translateY(-1px)}
+.btn-ghost{background:transparent;border-color:var(--border-strong);color:var(--text);font-weight:500}
+.btn-ghost:hover{border-color:var(--accent-line);background:var(--accent-soft)}
+.btn-sm{height:36px;padding:0 18px;font-size:13px}
+
+/* ---- Header (landing + dashboard + map share this) ---- */
+.site-header{
+  height:64px;flex:0 0 64px;display:flex;align-items:center;justify-content:space-between;
+  padding:0 clamp(16px,3vw,40px);border-bottom:1px solid var(--border);
+  background:var(--bg);transition:background .25s;
+}
+.site-nav{display:flex;align-items:center;gap:6px}
+.nav-link{position:relative;padding:8px 14px;color:var(--muted);font-size:14px;border-radius:8px;transition:color .2s}
+.nav-link:hover,.nav-link.active{color:var(--text)}
+.nav-link.active::after{content:"";position:absolute;left:14px;right:14px;bottom:-12px;height:2px;background:var(--accent)}
+.header-actions{display:flex;align-items:center;gap:14px}
+.user-chip{display:flex;flex-direction:column;line-height:1.2;text-align:right}
+.user-chip small{font-size:10px;letter-spacing:.14em;color:var(--faint);text-transform:uppercase}
+.user-chip strong{font-size:13px}
+
+/* ---- Shared GIS visual ---- */
+.coord{font-family:Consolas,"SF Mono",Menlo,monospace;font-size:12px;letter-spacing:.08em;color:var(--accent-text)}
+.globe{position:relative;aspect-ratio:1;width:100%}
+.globe .ring{position:absolute;border-radius:50%;border:1px solid var(--grid)}
+.globe .ring.r1{inset:-18%}.globe .ring.r2{inset:-9%}
+.globe .disc{
+  position:absolute;inset:0;border-radius:50%;border:1px solid var(--accent-line);overflow:hidden;
+  background:
+    radial-gradient(circle at 35% 35%,var(--glow),transparent 65%),
+    repeating-linear-gradient(0deg,transparent 0 59px,var(--grid) 59px 60px),
+    repeating-linear-gradient(90deg,transparent 0 59px,var(--grid) 59px 60px);
+}
+.globe .pin{position:absolute;width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 6px var(--accent-soft)}
+
+/* ---- Headline style: solid line + outlined line ---- */
+.display{font-weight:700;letter-spacing:-.045em;line-height:.95;margin:0}
+.display .outline{display:block;color:transparent;-webkit-text-stroke:1.5px var(--outline);font-weight:600}
+
+/* ===== LIGHT THEME COLOUR LAYER (light mode only) =====
+   Palette reference: NID portal (deep green, mint badges, white cards)
+   + Bhuvan (steel-blue header bars, soft blue-grey panels). Flat, no gradient washes. */
+:root[data-theme="light"] body{background:var(--bg)}
+:root[data-theme="light"] .site-header{background:#fff;box-shadow:0 1px 0 var(--border),0 2px 8px rgba(20,41,59,.04)}
+:root[data-theme="light"] .site-footer{background:#fff}
+:root[data-theme="light"] .nav-link:hover{background:var(--surface-2)}
+:root[data-theme="light"] .nav-link.active{color:var(--accent-text);font-weight:600}
+
+/* buttons */
+:root[data-theme="light"] .btn-primary{background:var(--accent);color:#fff;box-shadow:0 1px 2px rgba(10,107,76,.25)}
+:root[data-theme="light"] .btn-primary:hover{background:#08573e}
+:root[data-theme="light"] .btn-ghost{background:#fff;border-color:var(--accent-line);color:var(--accent-text)}
+:root[data-theme="light"] .btn-ghost:hover{background:var(--accent-soft);border-color:var(--accent)}
+:root[data-theme="light"] .theme-toggle{background:#fff;border-color:var(--border-strong)}
+:root[data-theme="light"] .theme-toggle .ico{stroke:var(--info-deep)}
+
+/* brand */
+:root[data-theme="light"] .brand-mark{background:#dcf1e7;border-color:var(--accent);color:var(--accent-text)}
+
+/* headline: solid dark line + solid green line (no outline stroke on white) */
+:root[data-theme="light"] .display .outline,
+:root[data-theme="light"] .dash-card .outline{color:var(--accent-text);-webkit-text-stroke:0}
+:root[data-theme="light"] .dash-head .display > span{color:var(--accent-text)!important;-webkit-text-stroke:0!important}
+
+/* eyebrow becomes the mint "official portal" pill */
+:root[data-theme="light"] .eyebrow{
+  align-self:flex-start;width:fit-content;max-width:100%;
+  background:#dcf1e7;color:var(--accent-text);padding:5px 12px;border-radius:999px;
+  letter-spacing:.1em;font-size:11.5px;border:1px solid var(--accent-line);
+}
+:root[data-theme="light"] .eyebrow::before{background:var(--accent)}
+
+/* globe graphic: white disc, steel-blue graticule, green pins */
+:root[data-theme="light"] .globe .ring{border-color:rgba(63,139,201,.28)}
+:root[data-theme="light"] .globe .disc{
+  border-color:rgba(63,139,201,.45);
+  background:
+    radial-gradient(circle at 35% 35%, rgba(255,255,255,.95), rgba(214,232,245,.75) 70%),
+    repeating-linear-gradient(0deg,transparent 0 59px,var(--grid) 59px 60px),
+    repeating-linear-gradient(90deg,transparent 0 59px,var(--grid) 59px 60px);
+}
+:root[data-theme="light"] .globe .pin{background:var(--accent);box-shadow:0 0 0 6px rgba(10,107,76,.16)}
+:root[data-theme="light"] .coord{color:var(--info-deep)}
+
+/* landing */
+:root[data-theme="light"] .feature-strip{border-top-color:var(--border)}
+:root[data-theme="light"] .feature .num{color:var(--info-deep)}
+:root[data-theme="light"] .feature h3{color:var(--text)}
+
+/* login / register */
+:root[data-theme="light"] .auth-art{background:linear-gradient(180deg,#e4f2ec,#e6eff6);border-right-color:var(--border)}
+:root[data-theme="light"] .auth-panel{background:#fff}
+:root[data-theme="light"] .field input{background:#fff;border-color:var(--border-strong)}
+:root[data-theme="light"] .field input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(10,107,76,.15)}
+:root[data-theme="light"] .msg.error{background:#fdeceb;border-color:#e3a39e;color:#9c2018}
+
+/* dashboard */
+:root[data-theme="light"] .dash-card{background:#fff;border-color:var(--border);box-shadow:var(--shadow)}
+:root[data-theme="light"] .dash-card::after{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:var(--info)}
+
+/* entitlement pages */
+:root[data-theme="light"] .ent-card{background:#fff;box-shadow:var(--shadow)}
+:root[data-theme="light"] .ent-stat{background:#fff;border-left:4px solid var(--info)}
+:root[data-theme="light"] .ent-big{background:linear-gradient(180deg,#fff,var(--surface-2));border-color:var(--border);border-top:4px solid var(--accent)}
+:root[data-theme="light"] .ent-input,
+:root[data-theme="light"] .ent-field select,
+:root[data-theme="light"] .ent-field textarea,
+:root[data-theme="light"] .ent-toolbar input,
+:root[data-theme="light"] .ent-toolbar select{background:#fff}
+:root[data-theme="light"] .ent-table th{background:var(--info-soft);color:var(--info-deep);border-bottom:2px solid var(--info)}
+:root[data-theme="light"] .ent-table tbody tr:hover{background:#f0f7fb}
+:root[data-theme="light"] .ent-alert.ok{background:#e3f4ec;border-color:var(--accent-line);color:#075238}
+:root[data-theme="light"] .ent-alert.err{background:#fdeceb;border-color:#e3a39e;color:#9c2018}
+:root[data-theme="light"] .badge.ok{background:#dcf1e7;color:#075238;border-color:var(--accent-line)}
+
+/* request / allocation pages (inline <style> blocks in the JSPs) */
+:root[data-theme="light"] .water-card,
+:root[data-theme="light"] .card{background:#fff;box-shadow:var(--shadow)}
+:root[data-theme="light"] .requests-table th,
+:root[data-theme="light"] .history-table th{background:var(--info-soft);color:var(--info-deep);border-bottom:2px solid var(--info)}
+:root[data-theme="light"] .requests-table tbody tr:hover{background:#f0f7fb}
+:root[data-theme="light"] .request-link{color:var(--info-deep)}
+:root[data-theme="light"] .request-link:hover{color:#0d3f66;text-shadow:none}
+:root[data-theme="light"] .profile-item{background:var(--surface-2)}
+:root[data-theme="light"] .form-group input,
+:root[data-theme="light"] .form-group textarea{background:#fff;border-color:var(--border-strong)}
+:root[data-theme="light"] .form-group input:focus,
+:root[data-theme="light"] .form-group textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(10,107,76,.15)}
+:root[data-theme="light"] .status-pending{background:#fdf0cf;color:#8a5700}
+:root[data-theme="light"] .status-partial{background:#dcebf8;color:#1f5f96}
+:root[data-theme="light"] .status-full{background:#dcf1e7;color:#075238}
+:root[data-theme="light"] .status-rejected{background:#fbe1de;color:#9c2018}
+:root[data-theme="light"] .status-badge{background:#dcf1e7;color:#075238}
+:root[data-theme="light"] .success-message{background:#e3f4ec;border-color:var(--accent-line);color:#075238}
+:root[data-theme="light"] .error-message{background:#fdeceb;border-color:#e3a39e;color:#9c2018}
+
+/* map page: Bhuvan-style steel-blue panel headers */
+:root[data-theme="light"] #viewDiv{background:#e9f1f6}
+:root[data-theme="light"] .toolbar{background:#fff}
+:root[data-theme="light"] .tool:hover{background:var(--info-soft);color:var(--info-deep)}
+:root[data-theme="light"] .tool.active{background:var(--accent);color:#fff}
+:root[data-theme="light"] .tool[data-tip]:hover::after{background:#14293b;color:#fff;border-color:#14293b}
+:root[data-theme="light"] .panel{background:#fff}
+:root[data-theme="light"] .panel-head{background:var(--info);color:#fff;border-bottom:0}
+:root[data-theme="light"] .panel-head button{color:rgba(255,255,255,.85)}
+:root[data-theme="light"] .panel-head button:hover{color:#fff}
+:root[data-theme="light"] #attrPanel .panel-head,
+:root[data-theme="light"] #wuaInfoPanel .panel-head{background:var(--info);color:#fff}
+:root[data-theme="light"] #attrPanel .panel-head button:hover{background:rgba(255,255,255,.2);color:#fff}
+:root[data-theme="light"] .attr-table tr:nth-child(odd){background:#f1f6fa}
+:root[data-theme="light"] .attr-btn:hover{background:var(--info-soft);border-color:var(--info)}
+:root[data-theme="light"] #wuaInfoPanel .req-status.ok{background:#dcf1e7;color:#075238}
+:root[data-theme="light"] #wuaInfoPanel .req-status.bad{background:#fbe1de;color:#9c2018}
+
+/* green uppercase label with a dot (used above headings on every page) */
+.eyebrow{display:inline-flex;align-items:center;gap:10px;font-size:12px;letter-spacing:.22em;color:var(--accent-text);font-weight:600;text-transform:uppercase}
+.eyebrow::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--accent)}
+/* ---- Clickable table rows (tr.row-link + data-href, see js/rowlink.js) ---- */
+tr.row-link{cursor:pointer}
+tr.row-link:hover td,tr.row-link:focus-visible td{background:var(--accent-soft)}
+tr.row-link:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.request-code{font-weight:700;color:var(--outline)}
+:root[data-theme="light"] .request-code{color:var(--info-deep)}

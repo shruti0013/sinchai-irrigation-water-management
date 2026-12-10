@@ -1,0 +1,12 @@
+<%-- Runs before first paint so the saved theme is applied with no flash. --%>
+<script>
+  (function () {
+    var t = 'light';
+    try { t = localStorage.getItem('gis-theme') || 'light'; } catch (e) {}
+    document.documentElement.setAttribute('data-theme', t === 'light' ? 'light' : 'dark');
+  })();
+</script>
+<script defer src="<%= request.getContextPath() %>/js/app-safety.js?v=4"></script>
+
+<script defer src="<%= request.getContextPath() %>/i18n/portal-dictionary.js?v=mrsac-guidance-7"></script>
+<script defer src="<%= request.getContextPath() %>/js/portal-language.js?v=mrsac-guidance-7"></script>
