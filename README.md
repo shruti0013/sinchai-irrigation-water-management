@@ -1,10 +1,10 @@
 # SinchAI
 
-SinchAI is an internship prototype for irrigation water management, developed under the guidance of the Maharashtra Remote Sensing Application Centre (MRSAC). The application demonstrates release planning and GIS visualization in the context of the Gosikhurd Irrigation Project in Maharashtra.
+SinchAI is an internship prototype for irrigation water management, developed under the guidance of the Maharashtra Remote Sensing Applications Centre (MRSAC). The application demonstrates release planning and GIS visualization in the context of the Gosikhurd Irrigation Project in Maharashtra.
 
 ## What the application does
 
-- WRD staff set seasonal entitlements, review Water User Association (WUA) requests, and record approved quantities.
+- WRD officer set seasonal entitlements, review Water User Association (WUA) requests, and record approved quantities.
 - The seasonal planner uses eligible approved demand and available reservoir water to propose weekly releases. It shows how much can be scheduled and how much remains unmet.
 - WRD staff review a cycle, record actual releases, and close the cycle. WUA users can view their association's requests, entitlements, and release schedule.
 - The map links WUA boundaries with application records by WUA code. With compatible GIS layers, the animation traces the selected route through the canal network. It is a visual simulation of the release path.
