@@ -2,7 +2,6 @@
   'use strict';
 
   const LANGUAGE_KEY = 'sinchai-shell-language';
-  const serviceUrl = new URL('../language-service', document.currentScript.src);
   const textState = new WeakMap();
   const attributeState = new WeakMap();
   const translations = { en: new Map(), hi: new Map(), mr: new Map() };
@@ -361,22 +360,7 @@ Choose a season|मौसम चुनें|हंगाम निवडा
     } catch (_) { return 'en'; }
   }
 
-  async function model(mode, lang, strings, sourceLang) {
-    const body = new URLSearchParams({ mode, lang });
-    if (sourceLang) body.set('source', sourceLang);
-    strings.forEach(value => body.append('text', value));
-    const response = await fetch(serviceUrl, {
-      method: 'POST',
-      headers: { 'X-Portal': 'SinchAI' },
-      body
-    });
-    if (!response.ok) throw new Error('Language service unavailable');
-    const payload = await response.json();
-    if (typeof payload.response !== 'string') throw new Error('Invalid language response');
-    return JSON.parse(payload.response);
-  }
-
-  window.sinchaiLanguage = { language, model, translateText: (text, lang = language()) => lang === 'en' ? String(text) : (translatedValue(String(text), lang) || String(text)) };
+  window.sinchaiLanguage = { language, translateText: (text, lang = language()) => lang === 'en' ? String(text) : (translatedValue(String(text), lang) || String(text)) };
 
   function sourceForText(node) {
     const state = textState.get(node);

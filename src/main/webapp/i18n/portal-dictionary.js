@@ -492,7 +492,7 @@ Choose a season|मौसम चुनें|हंगाम निवडा
     '· Released':['· वितरित','· सोडले'], '· Unmet':['· अधूरी मांग','· अपूर्ण'], '· readings':['· रीडिंग','· नोंदी'],
     // These are internal action identifiers that can appear in hidden template
     // text in some JSP fragments; identity mappings make the local catalog total.
-    'editGrid':['editGrid','editGrid'], 'extendSeason':['extendSeason','extendSeason'], 'finishWeek':['finishWeek','finishWeek'],
+    'editGrid':['editGrid','editGrid'], 'finishWeek':['finishWeek','finishWeek'],
     'markGenerated':['markGenerated','markGenerated'], 'reopenClosed':['reopenClosed','reopenClosed'], 'saveProposed':['saveProposed','saveProposed'], 'true':['true','true'],
     'Calendar':['कैलेंडर','दिनदर्शिका'], 'Charts':['चार्ट','आलेख'], 'ID':['ID','ID'],
     'Monitor reservoir availability, WUA water demand and release scheduling.':['जलाशय की उपलब्धता, WUA की जल मांग और वितरण समय-सारणी देखें।','जलाशयातील उपलब्धता, WUA ची पाणी मागणी आणि पाणी सोडण्याचे वेळापत्रक पहा.'],

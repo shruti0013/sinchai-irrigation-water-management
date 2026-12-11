@@ -34,7 +34,6 @@ public final class AssistantEngine {
         int countWuaUsers() throws Exception;
         int countWrdUsers() throws Exception;
         double requested(String code, String season, int year) throws Exception;
-        List<RiskFlags.Out> risk(String season, int year) throws Exception;
     }
     public static final class WuaRef { public String code, name; public WuaRef(String c, String n) { code = c; name = n; } }
     public static final class Summary {
@@ -198,7 +197,6 @@ public final class AssistantEngine {
             WuaRef w = findWua(q, all, a);
             if (!a.ok) { return a; }
 
-            if (w == null && has(q, "risk", "short", "shortfall", "miss", "behind", "likely")) { return risk(a, data, season, year); }
             if (w == null && has(q, "fulfil", "complete", "finished", "done") && has(q, "which", "who", "list", "all", "any")) { return fulfilled(a, data, season, year); }
             if (w == null && (has(q, "cycles", "release cycles", "rotations") || CYCLE_NO.matcher(q).find() || has(q, "water available", "available water", "latest cycle", "current cycle"))) {
                 return cycles(a, data, season, year, q);
@@ -277,7 +275,6 @@ public final class AssistantEngine {
                 "How much has Krushi Vikas received in Rabi 2026?",
                 "What is the approved quantity of WUA 03?",
                 "Which WUAs are fulfilled?",
-                "Which WUAs are at risk of a shortfall?",
                 "Show the release cycles",
                 "How much water is available in cycle 5?",
                 "What is the dam level?",
@@ -293,21 +290,6 @@ public final class AssistantEngine {
             return say(a, String.format(Locale.ROOT, "Latest observation: this year's live storage is %.3f MCM; the recorded previous-year live storage is %.3f MCM (%.2f%%).", d.live, d.prevLive, d.prevPct));
         }
         return say(a, String.format(Locale.ROOT, "Latest dam reading (%s): live storage %.3f MCM; gross storage %.3f MCM; reservoir level %.2f m (live storage %.2f%%).", d.time, d.live, d.gross, d.level, d.livePct));
-    }
-
-    private static Answer risk(Answer a, AssistantData data, String season, int year) throws Exception {
-        List<RiskFlags.Out> r = data.risk(season, year);
-        a.used.add("risk(" + season + " " + year + ")");
-        a.columns = List.of("WUA", "Risk", "Remaining (MCM)", "Why");
-        int flagged = 0;
-        for (RiskFlags.Out o : r) {
-            if (o.level.equals("HIGH") || o.level.equals("MEDIUM")) {
-                flagged++;
-                a.rows.add(List.of(o.name + " (" + o.code + ")", o.level, f(o.remaining), o.reason));
-            }
-        }
-        return say(a, flagged == 0 ? "No WUA is currently flagged as likely to finish " + season + " " + year + " short."
-                                   : flagged + " WUA(s) are likely to finish " + season + " " + year + " short of their approved quantity:");
     }
 
     private static Answer fulfilled(Answer a, AssistantData data, String season, int year) throws Exception {

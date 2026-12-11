@@ -101,9 +101,9 @@
   const form = chat.querySelector('form');
   const input = form.querySelector('input');
   const send = form.querySelector('button');
-  const introText = role === 'wrd' ? 'Ask about the project or saved water records, or choose a topic below.'
+  const introText = role === 'wrd' ? 'Ask about supported water records, or choose a topic below.'
     : role === 'guest' ? 'I can help you sign in. Ask about your username, password, or access.'
-    : 'Ask about the latest reservoir reading or where to find a feature.';
+    : 'Ask about your WUA water records or the latest reservoir reading.';
   function syncChatLanguage() {
     document.documentElement.lang = selectedLanguage();
     chat.querySelectorAll('[data-chat-label]').forEach(node => { node.textContent = tr(node.dataset.chatLabel); });
@@ -160,7 +160,7 @@
   }
   async function showWuaOptions() {
     try {
-      const wuas = await json('/wrd/insights/api/assistant/wuas');
+      const wuas = await json('/wrd/assistant/wuas');
       message(tr('Select a WUA:'));
       showOptions(wuas.map(w => ({ label: w.name + ' (' + w.code + ')', action: () => showWuaQuestions(w) })), showMainMenu);
     } catch (e) { message(e.message); }
@@ -212,8 +212,8 @@
   }
   async function answer(question) {
     if (role === 'wrd') {
-      const meta = await json('/wrd/insights/api/assistant-token');
-      const result = await json('/wrd/insights/api/assistant', {
+      const meta = await json('/wrd/assistant/token');
+      const result = await json('/wrd/assistant/query', {
         method: 'POST', body: new URLSearchParams({ q: question, csrf: meta.csrf })
       });
       return result.handled === false ? null : result;
@@ -248,7 +248,6 @@
     const question = input.value.trim();
     if (!question || send.disabled) return;
     input.value = '';
-    const menuQuestion = suppressQuestionEcho;
     if (!suppressQuestionEcho) message(question, true);
     suppressQuestionEcho = false;
     const pending = message('Looking it up...');
@@ -267,75 +266,33 @@
       }
       let reference;
       try {
-        // English menu prompts already match the database question handlers. Avoid
-        // routing them through the language model, which could rewrite a known query.
-        if (!/^[\x00-\x7F]*$/.test(question)) {
-          try {
-            const intent = await service.model('question', lang, [question]);
-            if (['hi','mr','en'].includes(intent.lang)) lang = intent.lang;
-            if (typeof intent.english === 'string' && intent.english.trim()) english = intent.english;
-          } catch (_) {
-            // Project questions can still be answered in their original language.
-          }
-        }
         const explicitSeasonTotal = /^how much water (?:to release|(?:is )?(?:left|remaining) to release|is (?:scheduled|planned)(?: to release)?)\s+(?:in|for)\s+(?:rabi|kharif|summer)(?:\s+20\d{2})?\s*\??$/i.test(english);
         const planYears = /\byears?\b/i.test(english) && /\bplans?\b/i.test(english);
         const damUpdate = /\b(?:dam|reservoir)\b/i.test(english) && /\b(?:updated|latest reading)\b/i.test(english);
         if (role === 'wua') {
-          let intent;
           const requestedCodes = Array.from(english.matchAll(/\bwua\s*#?\s*(\d+)\b/gi), match => match[1]);
           const waterMetric = /\b(?:entitlement|requested|approved|released|remaining|left)\b/i.test(english);
-          if (requestedCodes.length && waterMetric) {
-            intent = { operation: 'own_water_summary', season: /\b(rabi|kharif|summer)\b/i.exec(english)?.[1],
-              year: /\b(20\d{2})\b/.exec(english)?.[1] };
-          } else {
-            try { intent = await service.model('wua_route', lang, [question]); }
-            catch (_) { /* General project help is still available. */ }
-          }
-          if (intent?.operation === 'own_water_summary') {
-            const params = new URLSearchParams({ operation: intent.operation, season: intent.season || '', year: intent.year || '' });
+          if (waterMetric) {
+            const params = new URLSearchParams({ operation: 'own_water_summary',
+              season: /\b(rabi|kharif|summer)\b/i.exec(english)?.[1] || '',
+              year: /\b(20\d{2})\b/.exec(english)?.[1] || '' });
             requestedCodes.forEach(code => params.append('requestedWua', code));
             reference = await json('/wua/assistant-data?' + params);
-          } else if (intent?.operation === 'restricted') {
-            reference = { text: 'This account can look up water records for its own WUA only.' };
           }
         }
         if (role === 'wrd' && planList && /^(?:so\s+)?(?:show(?: me)?|list)\s+(?:me\s+)?(?:of\s+)?(?:those|these|the same) years\s*[?.!]?$/i.test(english)) {
           reference = await answer(planList);
         }
         if (!reference && role === 'wrd' && (explicitSeasonTotal || planYears || damUpdate)) reference = await answer(english);
-        if (!reference && !menuQuestion && role === 'wrd') {
-          let routed;
-          try { routed = await service.model('route', lang, [question]); }
-          catch (_) { /* Existing database and project answers remain available. */ }
-          const lookup = typeof routed?.query === 'string' ? routed.query.trim() : '';
-          if (lookup && lookup.length <= 300) reference = await answer(lookup);
-        }
         if (!reference) reference = await answer(english);
         if (!reference || reference.handled === false) {
-          try {
-            const project = await service.model('project', lang, [question]);
-            reference = { ok: true, handled: true, isProjectAnswer: true,
-              text: typeof project.answer === 'string' && project.answer.trim()
-                ? project.answer.trim()
-                : 'I could not prepare an answer. Please try asking in a different way.' };
-          } catch (_) {
-            reference = { ok: false, handled: true,
-              text: 'The project assistant is unavailable. Start Ollama and make sure the qwen2.5:3b model is installed, then try again.' };
-          }
+          reference = { ok: true, handled: true, needsHelpChoice: role === 'wrd',
+            text: role === 'wua'
+              ? 'I can look up your own entitlement, requested, approved, released, or remaining water. Ask in English and include a season and year.'
+              : 'I can answer supported questions about dam readings, WUA water records, release cycles, and saved plans. Choose a topic or ask in English.',
+            columns: [], rows: [] };
         }
-        if (!reference) {
-          reference = { ok: true, handled: true, needsHelpChoice: true,
-            text: tr('I could not match that to a database question. Choose a project topic below, or ask about dam storage, WUA counts, release cycles, or a WUA by code.'), columns: [], rows: [] };
-        } else if (lang !== 'en' && !reference.isProjectAnswer && reference.ok !== false) {
-          try {
-            const localized = await service.model('reply', lang, [question, JSON.stringify(reference)]);
-            if (typeof localized.answer === 'string' && localized.answer.trim()) reference.text = localized.answer.trim();
-          } catch (_) {
-            // Keep database values visible if response translation is unavailable.
-          }
-          reference = await localizeTable(reference, lang, service);
-        } else reference = await localizeTable(reference, lang, service);
+        reference = await localizeTable(reference, lang, service);
       } catch (error) {
         if (lang === 'en' && !/[\u0900-\u097f]/.test(question)) {
           reference ||= await answer(english);

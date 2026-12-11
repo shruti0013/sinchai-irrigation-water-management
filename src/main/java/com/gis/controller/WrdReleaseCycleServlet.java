@@ -44,7 +44,6 @@ public class WrdReleaseCycleServlet extends HttpServlet {
             }
 
             request.setAttribute("cycle", cycle);
-            request.setAttribute("canExtendSeason", ReleaseDAO.canCreateNextSeasonExtension(id));
             request.setAttribute("entries", ReleaseDAO.getEntries(id));
             request.setAttribute("reqCounts", ReleaseDAO.requestCounts(id));
             request.setAttribute("entitlements", ReleaseDAO.entitlementsFor(cycle));
@@ -131,16 +130,14 @@ public class WrdReleaseCycleServlet extends HttpServlet {
 
                 case "finishWeek":
                 case "saveActual": {
-                    Long revisionId = saveActual(request, id, user);
+                    saveActual(request, id, user);
                     WebUtil.ok(session, "Actual releases saved.");
-                    if (revisionId != null) target = request.getContextPath() + "/wrd/plan-review?versionId=" + revisionId;
                     break;
                 }
 
                 case "close": {
-                    Long revisionId = saveActual(request, id, user);
+                    saveActual(request, id, user);
                     WebUtil.ok(session, "Cycle closed. Its figures are now read-only and the next cycle can be created.");
-                    if (revisionId != null) target = request.getContextPath() + "/wrd/plan-review?versionId=" + revisionId;
                     break;
                 }
 
@@ -153,13 +150,6 @@ public class WrdReleaseCycleServlet extends HttpServlet {
                     ReleaseDAO.reopenClosed(id, WebUtil.str(request, "reason"), user);
                     WebUtil.ok(session, "Cycle reopened (Confirmed). Correct the actual release and close it again. The change is recorded.");
                     break;
-
-                case "extendSeason": {
-                    Long revisionId = ReleaseDAO.createNextSeasonExtension(id, user);
-                    WebUtil.ok(session, "Next seasonal week created as a reviewable proposal.");
-                    if (revisionId != null) target = request.getContextPath() + "/wrd/plan-review?versionId=" + revisionId;
-                    break;
-                }
 
                 case "delete":
                     ReleaseDAO.deleteCycle(id);
@@ -210,7 +200,7 @@ public class WrdReleaseCycleServlet extends HttpServlet {
         ReleaseDAO.saveSelection(id, ids, user);
     }
 
-    private static Long saveActual(HttpServletRequest request, int id, String user)
+    private static void saveActual(HttpServletRequest request, int id, String user)
             throws SQLException, ReleaseException {
 
         Map<Integer, BigDecimal> values = readValues(request, "actual_", false);
@@ -241,6 +231,6 @@ public class WrdReleaseCycleServlet extends HttpServlet {
                 }
             }
         }
-        return ReleaseDAO.saveActual(id, values, times, notes, WebUtil.str(request, "reason"), user, finish);
+        ReleaseDAO.saveActual(id, values, times, notes, WebUtil.str(request, "reason"), user, finish);
     }
 }

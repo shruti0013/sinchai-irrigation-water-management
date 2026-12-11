@@ -5,7 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 import junit.framework.TestCase;
 
-public class SeasonReplannerTest extends TestCase {
+public class SeasonalScheduleTest extends TestCase {
     private static BigDecimal m(String value) { return new BigDecimal(value); }
     private static List<BigDecimal> caps(String amount, int weeks) {
         List<BigDecimal> values = new ArrayList<>();

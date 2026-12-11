@@ -23,9 +23,7 @@
     boolean isConf = ReleaseDAO.CONFIRMED.equals(c.status);
     boolean isClosed = ReleaseDAO.CLOSED.equals(c.status);
     boolean isCancelled = ReleaseDAO.CANCELLED.equals(c.status);
-    boolean isSeasonalCycle = c.remarks != null && (c.remarks.startsWith("Seasonal plan, week ")
-            || c.remarks.startsWith("Seasonal extension, week "));
-    boolean canExtendSeason = Boolean.TRUE.equals(request.getAttribute("canExtendSeason"));
+    boolean isSeasonalCycle = c.remarks != null && c.remarks.startsWith("Seasonal plan, week ");
     boolean canReopenClosed = false;
     try { canReopenClosed = ReleaseDAO.canReopen(c); } catch (Exception ex) { /* button simply not shown */ }
     boolean editProposed = isDraft;          // the schedule can only be edited while Draft
@@ -285,13 +283,6 @@
       <input type="hidden" name="csrf" value="<%= h(csrf) %>"><input type="hidden" name="id" value="<%= c.cycleId %>"><input type="hidden" name="action" value="reopenClosed">
       <!-- <input class="rel-input rel-wide" type="text" name="reason" maxlength="300" required placeholder="Reason for reopening" aria-label="Reason for reopening" style="text-align:left;width:min(360px,100%)"> --><input type="hidden" name="reason" value="Seasonal demo workflow">
       <button type="submit" class="btn btn-ghost btn-sm">Reopen closed cycle</button>
-    </form>
-    <% } %>
-    <% if (canExtendSeason) { %>
-    <form method="post" action="<%= ctx %>/wrd/release-cycle" class="rel-inline">
-      <input type="hidden" name="csrf" value="<%= h(csrf) %>"><input type="hidden" name="id" value="<%= c.cycleId %>"><input type="hidden" name="action" value="extendSeason">
-      <button type="submit" class="btn btn-primary btn-sm">Create next week for review</button>
-      <span class="review-band">Creates a proposal from unmet demand if the season is still open and water is available.</span>
     </form>
     <% } %>
     <% if (isDraft) { %>

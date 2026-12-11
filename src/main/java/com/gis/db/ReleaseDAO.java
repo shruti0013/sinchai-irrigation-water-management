@@ -14,8 +14,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /**
  * Release cycles and WUA-wise release tracking.
@@ -38,18 +36,6 @@ import java.util.regex.Pattern;
  * which is why closed history never changes when later cycles are added.
  */
 public class ReleaseDAO {
-    private static BigDecimal seasonAvailabilityCeiling(Connection con, String season, int year) throws SQLException {
-        try (PreparedStatement ps = con.prepareStatement("SELECT available_release_mcm FROM release_cycle "
-                + "WHERE LOWER(season)=LOWER(?) AND season_year=? ORDER BY cycle_number LIMIT 1")) {
-            ps.setString(1, season); ps.setInt(2, year);
-            try (ResultSet rs = ps.executeQuery()) {
-                // Seasonal plan cycles store their per-week high cap here.
-                if (rs.next()) return rs.getBigDecimal(1);
-            }
-        }
-        return BigDecimal.ZERO.setScale(3);
-    }
-
     public static final String DRAFT = "DRAFT";
     public static final String GENERATED = "SCHEDULE_GENERATED";
     public static final String CONFIRMED = "CONFIRMED";
@@ -128,44 +114,12 @@ public class ReleaseDAO {
         public Timestamp oldAt, newAt, changedAt;
     }
 
-    public static class PlanRevision {
-        public long versionId;
-        public int versionNo, seasonYear, sourceCycleId;
-        public int carryAfterCycleNumber;
-        public BigDecimal carryBalanceMcm = BigDecimal.ZERO;
-        public BigDecimal unappliedCarryMcm = BigDecimal.ZERO;
-        public String season, status, reason, createdBy, modifiedBy, reviewedBy, reviewReason;
-        public Timestamp createdAt, modifiedAt, reviewedAt;
-        public List<PlanRevisionEntry> entries = new ArrayList<>();
-        public List<PlanRevisionCycle> cycles = new ArrayList<>();
-        public List<PlanShortfall> shortfalls = new ArrayList<>();
-        public List<PlanCarryForward> carryForwardHistory = new ArrayList<>();
-        public boolean canApply;
-    }
-
-    public static class PlanCarryForward {
-        public int cycleNumber;
-        public BigDecimal availableMcm, scheduledMcm, actualMcm, carriedMcm;
-    }
-
-    public static class PlanRevisionCycle {
-        public int cycleId;
-        public LocalDate oldStart, newStart, oldEnd, newEnd;
-        public BigDecimal oldAvailable, newAvailable;
-        public String status;
-        public boolean hasActual;
-    }
-
-    public static class PlanRevisionEntry {
+    /** Row snapshot persisted for each WUA in the original saved seasonal plan. */
+    private static class SeasonalPlanEntry {
         public int cycleId, cycleNumber, entryId, priority;
         public String wuaCode, wuaName;
         public LocalDate startDate, endDate;
         public BigDecimal oldMcm, newMcm, remainingMcm;
-    }
-
-    public static class PlanShortfall {
-        public String wuaCode, wuaName, reason;
-        public BigDecimal amount;
     }
 
     // ------------------------------------------------------------ mapping
@@ -351,361 +305,6 @@ public class ReleaseDAO {
         return list;
     }
 
-    /** Most recent cycle whose carry-forward proposal was accepted, before the current source cycle. */
-    private static int lastAcceptedCarryCycle(Connection con, String season, int year, int beforeCycle)
-            throws SQLException {
-        String sql = "SELECT COALESCE(MAX(c.cycle_number),0) FROM release_plan_version v "
-                + "JOIN release_cycle c ON c.cycle_id=v.source_cycle_id "
-                + "WHERE LOWER(v.season)=LOWER(?) AND v.season_year=? AND v.status='ACCEPTED' AND c.cycle_number<?";
-        try (PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.setString(1, season); ps.setInt(2, year); ps.setInt(3, beforeCycle);
-            try (ResultSet rs = ps.executeQuery()) { return rs.next() ? rs.getInt(1) : 0; }
-        }
-    }
-
-    /** Outstanding scheduled-minus-actual volume since the latest accepted proposal. */
-    private static BigDecimal outstandingCarry(Connection con, String season, int year, int sourceCycleId,
-                                                int sourceCycleNumber, int acceptedThroughCycle)
-            throws SQLException {
-        String sql = "SELECT COALESCE(SUM(COALESCE(e.final_mcm,0)-COALESCE(e.actual_mcm,0)),0) "
-                + "FROM release_cycle c JOIN release_entry e ON e.cycle_id=c.cycle_id "
-                + "WHERE LOWER(c.season)=LOWER(?) AND c.season_year=? AND c.cycle_number>? AND c.cycle_number<=? "
-                + "AND (c.status='CLOSED' OR c.cycle_id=?)";
-        try (PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.setString(1, season); ps.setInt(2, year); ps.setInt(3, acceptedThroughCycle);
-            ps.setInt(4, sourceCycleNumber); ps.setInt(5, sourceCycleId);
-            try (ResultSet rs = ps.executeQuery()) {
-                return rs.next() ? rs.getBigDecimal(1).max(BigDecimal.ZERO).setScale(3, java.math.RoundingMode.HALF_UP)
-                        : BigDecimal.ZERO.setScale(3);
-            }
-        }
-    }
-
-    public static PlanRevision getPlanRevision(long versionId) throws SQLException {
-        try (Connection con = DatabaseConnection.getConnection()) {
-            return readPlanRevision(con, versionId);
-        }
-    }
-
-    public static List<PlanRevision> planRevisionHistory(String season, int year) throws SQLException {
-        List<PlanRevision> list = new ArrayList<>();
-        try (Connection con = DatabaseConnection.getConnection();
-             PreparedStatement ps = con.prepareStatement("SELECT version_id FROM release_plan_version "
-                     + "WHERE LOWER(season)=LOWER(?) AND season_year=? ORDER BY version_no DESC")) {
-            ps.setString(1, season);
-            ps.setInt(2, year);
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    PlanRevision revision = readPlanRevision(con, rs.getLong(1));
-                    if (revision != null) list.add(revision);
-                }
-            }
-        }
-        return list;
-    }
-
-    /** Latest revised-plan version, if any, created from each cycle. */
-    public static Map<Integer, Long> planReviewVersionsBySourceCycle() throws SQLException {
-        Map<Integer, Long> versions = new LinkedHashMap<>();
-        String sql = "SELECT source_cycle_id, MAX(version_id) FROM release_plan_version "
-                + "WHERE source_cycle_id IS NOT NULL GROUP BY source_cycle_id";
-        try (Connection con = DatabaseConnection.getConnection();
-             PreparedStatement ps = con.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
-            while (rs.next()) versions.put(rs.getInt(1), rs.getLong(2));
-        }
-        return versions;
-    }
-
-    private static PlanRevision readPlanRevision(Connection con, long versionId) throws SQLException {
-        PlanRevision revision = new PlanRevision();
-        try (PreparedStatement ps = con.prepareStatement("SELECT version_id, season, season_year, version_no, "
-                + "COALESCE(source_cycle_id,0), status, reason, created_by, created_at, modified_by, modified_at, review_reason, reviewed_by, reviewed_at "
-                + "FROM release_plan_version WHERE version_id=?")) {
-            ps.setLong(1, versionId);
-            try (ResultSet rs = ps.executeQuery()) {
-                if (!rs.next()) return null;
-                revision.versionId = rs.getLong(1);
-                revision.season = rs.getString(2);
-                revision.seasonYear = rs.getInt(3);
-                revision.versionNo = rs.getInt(4);
-                revision.sourceCycleId = rs.getInt(5);
-                revision.status = rs.getString(6);
-                revision.reason = rs.getString(7);
-                revision.createdBy = rs.getString(8);
-                revision.createdAt = rs.getTimestamp(9);
-                revision.modifiedBy = rs.getString(10);
-                revision.modifiedAt = rs.getTimestamp(11);
-                revision.reviewReason = rs.getString(12);
-                revision.reviewedBy = rs.getString(13);
-                revision.reviewedAt = rs.getTimestamp(14);
-            }
-        }
-        try (PreparedStatement ps = con.prepareStatement("SELECT v.cycle_id, c.cycle_number, v.entry_id, v.wua_code, "
-                + "COALESCE(w.wua_name,v.wua_code), v.old_mcm, v.new_mcm, v.remaining_mcm, v.priority, c.start_date, c.end_date "
-                + "FROM release_plan_version_entry v LEFT JOIN release_cycle c ON c.cycle_id=v.cycle_id "
-                + "LEFT JOIN wua w ON w.wua_code=v.wua_code WHERE v.version_id=? "
-                + "ORDER BY c.cycle_number, v.wua_code")) {
-            ps.setLong(1, versionId);
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    PlanRevisionEntry e = new PlanRevisionEntry();
-                    e.cycleId = rs.getInt(1); e.cycleNumber = rs.getInt(2); e.entryId = rs.getInt(3);
-                    e.wuaCode = rs.getString(4); e.wuaName = rs.getString(5);
-                    e.oldMcm = rs.getBigDecimal(6); e.newMcm = rs.getBigDecimal(7);
-                    e.remainingMcm = rs.getBigDecimal(8); e.priority = rs.getInt(9);
-                    e.startDate = rs.getObject(10, LocalDate.class); e.endDate = rs.getObject(11, LocalDate.class);
-                    revision.entries.add(e);
-                }
-            }
-        }
-        int sourceCycleNumber = 0;
-        try (PreparedStatement source = con.prepareStatement("SELECT cycle_number FROM release_cycle WHERE cycle_id=?")) {
-            source.setInt(1, revision.sourceCycleId);
-            try (ResultSet rs = source.executeQuery()) { if (rs.next()) sourceCycleNumber = rs.getInt(1); }
-        }
-        if ("ACCEPTED".equals(revision.status)) {
-            revision.carryAfterCycleNumber = sourceCycleNumber;
-            revision.carryBalanceMcm = BigDecimal.ZERO.setScale(3);
-            revision.unappliedCarryMcm = BigDecimal.ZERO.setScale(3);
-        } else {
-            revision.carryAfterCycleNumber = lastAcceptedCarryCycle(con, revision.season, revision.seasonYear, sourceCycleNumber);
-            revision.unappliedCarryMcm = outstandingCarry(con, revision.season, revision.seasonYear,
-                    revision.sourceCycleId, sourceCycleNumber, revision.carryAfterCycleNumber);
-        }
-        try (PreparedStatement ps = con.prepareStatement("SELECT c.cycle_number, c.available_release_mcm, COALESCE(SUM(e.final_mcm),0), COALESCE(SUM(e.actual_mcm),0) "
-                + "FROM release_cycle c LEFT JOIN release_entry e ON e.cycle_id=c.cycle_id "
-                + "WHERE LOWER(c.season)=LOWER(?) AND c.season_year=? AND c.cycle_number>? AND c.cycle_number<=? AND c.status='CLOSED' "
-                + "GROUP BY c.cycle_number, c.available_release_mcm ORDER BY c.cycle_number")) {
-            ps.setString(1, revision.season);
-            ps.setInt(2, revision.seasonYear);
-            ps.setInt(3, revision.carryAfterCycleNumber);
-            ps.setInt(4, sourceCycleNumber);
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    PlanCarryForward row = new PlanCarryForward();
-                    row.cycleNumber = rs.getInt(1);
-                    row.availableMcm = rs.getBigDecimal(2);
-                    row.scheduledMcm = rs.getBigDecimal(3);
-                    row.actualMcm = rs.getBigDecimal(4);
-                    row.carriedMcm = row.scheduledMcm.subtract(row.actualMcm).max(BigDecimal.ZERO);
-                    revision.carryForwardHistory.add(row);
-                }
-            }
-        }
-        try (PreparedStatement ps = con.prepareStatement("SELECT v.cycle_id,v.old_start_date,v.new_start_date,v.old_end_date,v.new_end_date,"
-                + "v.old_available_mcm,v.new_available_mcm,c.status,EXISTS(SELECT 1 FROM release_entry e WHERE e.cycle_id=v.cycle_id AND e.actual_mcm IS NOT NULL) "
-                + "FROM release_plan_version_cycle v JOIN release_cycle c ON c.cycle_id=v.cycle_id WHERE v.version_id=? ORDER BY c.cycle_number")) {
-            ps.setLong(1, versionId);
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    PlanRevisionCycle c = new PlanRevisionCycle(); c.cycleId = rs.getInt(1);
-                    c.oldStart = rs.getObject(2, LocalDate.class); c.newStart = rs.getObject(3, LocalDate.class);
-                    c.oldEnd = rs.getObject(4, LocalDate.class); c.newEnd = rs.getObject(5, LocalDate.class);
-                    c.oldAvailable = rs.getBigDecimal(6); c.newAvailable = rs.getBigDecimal(7);
-                    c.status = rs.getString(8); c.hasActual = rs.getBoolean(9); revision.cycles.add(c);
-                }
-            }
-        }
-        // Show the amount frozen into this revision separately from any still
-        // outstanding carry, so older proposals cannot imply that all carry was applied.
-        revision.carryBalanceMcm = revision.cycles.stream()
-                .filter(c -> c.oldAvailable != null && c.newAvailable != null)
-                .map(c -> c.newAvailable.subtract(c.oldAvailable))
-                .reduce(BigDecimal.ZERO, BigDecimal::add).max(BigDecimal.ZERO).setScale(3, java.math.RoundingMode.HALF_UP);
-        LocalDate today = LocalDate.now(SeasonSchedule.INDIA);
-        revision.canApply = "PROPOSED".equals(revision.status) && !revision.cycles.isEmpty()
-                && revision.cycles.stream().allMatch(c -> GENERATED.equals(c.status) && c.newStart != null
-                        && c.newStart.isAfter(today) && !c.hasActual);
-        try (PreparedStatement ps = con.prepareStatement("SELECT s.wua_code, COALESCE(w.wua_name,s.wua_code), "
-                + "s.amount_mcm,s.reason FROM release_plan_shortfall s LEFT JOIN wua w ON w.wua_code=s.wua_code "
-                + "WHERE s.version_id=? ORDER BY s.wua_code")) {
-            ps.setLong(1, versionId);
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    PlanShortfall s = new PlanShortfall(); s.wuaCode = rs.getString(1); s.wuaName = rs.getString(2);
-                    s.amount = rs.getBigDecimal(3); s.reason = rs.getString(4); revision.shortfalls.add(s);
-                }
-            }
-        }
-        return revision;
-    }
-
-    public static void acceptPlanRevision(long versionId, String user) throws SQLException, ReleaseException {
-        tx(con -> {
-            PlanRevision revision = readPlanRevision(con, versionId);
-            requireProposed(revision);
-            if (!revision.canApply) throw new ReleaseException("This proposal is view-only because one or more future weeks have started, have actual releases, or are no longer generated.");
-            LocalDate today = LocalDate.now(SeasonSchedule.INDIA);
-            Map<Integer, BigDecimal> totals = new LinkedHashMap<>();
-            Map<String, BigDecimal> byWua = new LinkedHashMap<>();
-            for (PlanRevisionEntry e : revision.entries) {
-                Cycle c = lockCycle(con, e.cycleId);
-                if (!GENERATED.equals(c.status) || c.startDate == null || !c.startDate.isAfter(today))
-                    throw new ReleaseException("A revised week has started or is no longer an editable future plan. Generate a fresh review.");
-                if (entryHasActual(con, e.entryId)) throw new ReleaseException("A week with a saved actual release cannot be changed.");
-                if (e.newMcm.compareTo(e.remainingMcm) > 0) throw new ReleaseException("A revised WUA amount exceeds its remaining requirement.");
-                totals.merge(e.cycleId, e.newMcm, BigDecimal::add);
-                byWua.merge(e.wuaCode, e.newMcm, BigDecimal::add);
-            }
-            Map<Integer, PlanRevisionCycle> revisedCycles = new LinkedHashMap<>();
-            for (PlanRevisionCycle c : revision.cycles) revisedCycles.put(c.cycleId, c);
-            for (Map.Entry<Integer, BigDecimal> total : totals.entrySet()) {
-                Cycle c = lockCycle(con, total.getKey());
-                PlanRevisionCycle plannedCycle = revisedCycles.get(c.cycleId);
-                if (plannedCycle == null || !c.startDate.equals(plannedCycle.oldStart) || !c.endDate.equals(plannedCycle.oldEnd))
-                    throw new ReleaseException("A future week changed after this proposal was prepared. Generate a fresh review.");
-                if (total.getValue().compareTo(plannedCycle.newAvailable) > 0)
-                    throw new ReleaseException("A revised week exceeds water available for that week.");
-            }
-            Map<String, BigDecimal> limits = new LinkedHashMap<>();
-            for (PlanRevisionEntry e : revision.entries) limits.put(e.wuaCode, e.remainingMcm);
-            for (Map.Entry<String, BigDecimal> e : byWua.entrySet()) {
-                if (e.getValue().compareTo(limits.get(e.getKey())) > 0)
-                    throw new ReleaseException("The revised plan gives WUA " + e.getKey() + " more than its remaining seasonal requirement.");
-            }
-            try (PreparedStatement ps = con.prepareStatement("UPDATE release_entry SET proposed_mcm=?, final_mcm=?, "
-                    + "remaining_before_mcm=?, status=?, updated_by=?, updated_at=now() WHERE entry_id=?")) {
-                for (PlanRevisionEntry e : revision.entries) {
-                    ps.setBigDecimal(1, e.newMcm); ps.setBigDecimal(2, e.newMcm); ps.setBigDecimal(3, e.remainingMcm);
-                    ps.setString(4, e.newMcm.signum() > 0 ? "PROPOSED" : "PENDING"); ps.setString(5, user); ps.setInt(6, e.entryId); ps.addBatch();
-                }
-                ps.executeBatch();
-            }
-            try (PreparedStatement ps = con.prepareStatement("UPDATE release_cycle SET start_date=?, end_date=?, available_release_mcm=? WHERE cycle_id=?")) {
-                for (PlanRevisionCycle c : revision.cycles) {
-                    Cycle current = lockCycle(con, c.cycleId);
-                    if (!current.startDate.isAfter(today)) throw new ReleaseException("A revised week has started. It cannot be changed now.");
-                    ps.setObject(1, c.newStart); ps.setObject(2, c.newEnd); ps.setBigDecimal(3, c.newAvailable); ps.setInt(4, c.cycleId); ps.addBatch();
-                }
-                ps.executeBatch();
-            }
-            try (PreparedStatement ps = con.prepareStatement("UPDATE release_plan_version SET status='ACCEPTED', reviewed_by=?, reviewed_at=CURRENT_TIMESTAMP WHERE version_id=?")) {
-                ps.setString(1, user); ps.setLong(2, versionId); ps.executeUpdate();
-            }
-            return null;
-        });
-    }
-
-    public static void keepPlanRevision(long versionId, String reason, String user) throws SQLException, ReleaseException {
-        if (reason == null || reason.isBlank()) throw new ReleaseException("Enter why the existing plan should be kept.");
-        tx(con -> {
-            PlanRevision revision = readPlanRevision(con, versionId);
-            requireProposed(revision);
-            try (PreparedStatement ps = con.prepareStatement("UPDATE release_plan_version SET status='KEPT', reviewed_by=?, reviewed_at=CURRENT_TIMESTAMP, review_reason=? WHERE version_id=?")) {
-                ps.setString(1, user); ps.setString(2, reason.trim()); ps.setLong(3, versionId); ps.executeUpdate();
-            }
-            return null;
-        });
-    }
-
-    public static void editPlanRevisionGrid(long versionId, Map<Integer, BigDecimal> submitted, String reason, String user)
-            throws SQLException, ReleaseException {
-        tx(con -> {
-            PlanRevision revision = readPlanRevision(con, versionId);
-            requireProposed(revision);
-            if (!revision.canApply) throw new ReleaseException("This proposal is view-only because one or more future weeks have started, have actual releases, or are no longer generated.");
-            List<PlanRevisionEntry> entries = revision.entries;
-            Map<String, Integer> rowIndex = new LinkedHashMap<>();
-            Map<Integer, Integer> weekIndex = new LinkedHashMap<>();
-            List<String> codes = new ArrayList<>();
-            List<Integer> cycles = new ArrayList<>();
-            Map<Integer, PlanRevisionEntry> byEntryId = new LinkedHashMap<>();
-            for (PlanRevisionEntry e : entries) {
-                if (!rowIndex.containsKey(e.wuaCode)) { rowIndex.put(e.wuaCode, codes.size()); codes.add(e.wuaCode); }
-                if (!weekIndex.containsKey(e.cycleId)) { weekIndex.put(e.cycleId, cycles.size()); cycles.add(e.cycleId); }
-                byEntryId.put(e.entryId, e);
-            }
-            if (submitted == null || submitted.isEmpty()) throw new ReleaseException("Edit at least one weekly amount before saving.");
-            Map<Integer, BigDecimal> submittedAmounts = new LinkedHashMap<>();
-            int lastEditedWeek = -1;
-            for (Map.Entry<Integer, BigDecimal> submittedCell : submitted.entrySet()) {
-                PlanRevisionEntry cell = byEntryId.get(submittedCell.getKey());
-                if (cell == null) throw new ReleaseException("A WUA/week cell is no longer part of the proposed plan. Reload and try again.");
-                BigDecimal amount = submittedCell.getValue();
-                if (amount == null || amount.signum() < 0) throw new ReleaseException("Release values must be zero or greater.");
-                amount = amount.setScale(3, java.math.RoundingMode.HALF_UP);
-                submittedAmounts.put(cell.entryId, amount);
-                if (amount.compareTo(cell.newMcm) != 0) {
-                    lastEditedWeek = Math.max(lastEditedWeek, weekIndex.get(cell.cycleId));
-                }
-            }
-            if (lastEditedWeek < 0) throw new ReleaseException("No revised values changed.");
-            // Once a week is edited, freeze every WUA amount up through that week.
-            // Rebalance only later weeks so past weeks are never silently rewritten.
-            Map<Integer, Map<Integer, BigDecimal>> fixed = new LinkedHashMap<>();
-            for (PlanRevisionEntry e : entries) {
-                int week = weekIndex.get(e.cycleId);
-                if (week <= lastEditedWeek) {
-                    BigDecimal amount = submittedAmounts.getOrDefault(e.entryId, e.newMcm);
-                    fixed.computeIfAbsent(rowIndex.get(e.wuaCode), key -> new LinkedHashMap<>()).put(week, amount);
-                }
-            }
-            List<SeasonReplanner.Need> needs = new ArrayList<>();
-            for (String code : codes) {
-                PlanRevisionEntry e = entries.stream().filter(x -> x.wuaCode.equals(code)).findFirst().orElseThrow();
-                needs.add(new SeasonReplanner.Need(code, e.remainingMcm, e.priority));
-            }
-            Map<Integer, PlanRevisionCycle> revisionCycles = new LinkedHashMap<>();
-            for (PlanRevisionCycle cycle : revision.cycles) revisionCycles.put(cycle.cycleId, cycle);
-            BigDecimal perWeekCarry = revision.carryBalanceMcm.divide(BigDecimal.valueOf(cycles.size()), 3, java.math.RoundingMode.DOWN);
-            BigDecimal carryAssigned = BigDecimal.ZERO;
-            List<BigDecimal> caps = new ArrayList<>();
-            for (int i = 0; i < cycles.size(); i++) {
-                int cycleId = cycles.get(i);
-                PlanRevisionCycle savedCycle = revisionCycles.get(cycleId);
-                if (savedCycle == null) throw new ReleaseException("A proposed week is missing its water limit. Reload and try again.");
-                BigDecimal base = savedCycle.oldAvailable == null ? lockCycle(con, cycleId).available : savedCycle.oldAvailable;
-                BigDecimal carry = i == cycles.size() - 1 ? revision.carryBalanceMcm.subtract(carryAssigned) : perWeekCarry;
-                savedCycle.newAvailable = base.add(carry).min(seasonAvailabilityCeiling(con, revision.season, revision.seasonYear));
-                caps.add(savedCycle.newAvailable);
-                carryAssigned = carryAssigned.add(carry);
-            }
-            SeasonReplanner.Result result;
-            try {
-                result = SeasonReplanner.rebalanceWithFixedCells(needs, caps, fixed);
-            } catch (IllegalArgumentException ex) { throw new ReleaseException(ex.getMessage()); }
-            Map<String, BigDecimal> assigned = result.shortfallByWua();
-            try (PreparedStatement ps = con.prepareStatement("UPDATE release_plan_version_entry SET new_mcm=? WHERE version_id=? AND cycle_id=? AND wua_code=?")) {
-                for (PlanRevisionEntry e : entries) {
-                    e.newMcm = result.amounts()[rowIndex.get(e.wuaCode)][weekIndex.get(e.cycleId)];
-                    ps.setBigDecimal(1, e.newMcm); ps.setLong(2, versionId); ps.setInt(3, e.cycleId); ps.setString(4, e.wuaCode); ps.addBatch();
-                }
-                ps.executeBatch();
-            }
-            try (PreparedStatement ps = con.prepareStatement("UPDATE release_plan_version_cycle SET new_available_mcm=? WHERE version_id=? AND cycle_id=?")) {
-                for (PlanRevisionCycle cycle : revision.cycles) {
-                    ps.setBigDecimal(1, cycle.newAvailable); ps.setLong(2, versionId); ps.setInt(3, cycle.cycleId); ps.addBatch();
-                }
-                ps.executeBatch();
-            }
-            try (PreparedStatement del = con.prepareStatement("DELETE FROM release_plan_shortfall WHERE version_id=?")) { del.setLong(1, versionId); del.executeUpdate(); }
-            try (PreparedStatement ps = con.prepareStatement("INSERT INTO release_plan_shortfall(version_id,wua_code,amount_mcm,reason) VALUES(?,?,?,?)")) {
-                for (Map.Entry<String, BigDecimal> s : assigned.entrySet()) {
-                    ps.setLong(1, versionId); ps.setString(2, s.getKey()); ps.setBigDecimal(3, s.getValue());
-                    ps.setString(4, "Approved requirement exceeds remaining water available this season."); ps.addBatch();
-                }
-                ps.executeBatch();
-            }
-            try (PreparedStatement ps = con.prepareStatement("UPDATE release_plan_version SET modified_by=?, modified_at=CURRENT_TIMESTAMP, review_reason=? WHERE version_id=?")) {
-                ps.setString(1, user); ps.setString(2, reason == null || reason.isBlank() ? "WRD edited the revised weekly matrix." : reason.trim()); ps.setLong(3, versionId); ps.executeUpdate();
-            }
-            return null;
-        });
-    }
-
-    private static void requireProposed(PlanRevision revision) throws ReleaseException {
-        if (revision == null) throw new ReleaseException("Revised plan not found.");
-        if (!"PROPOSED".equals(revision.status)) throw new ReleaseException("This revised plan has already been reviewed.");
-    }
-
-    private static boolean entryHasActual(Connection con, int entryId) throws SQLException {
-        try (PreparedStatement ps = con.prepareStatement("SELECT 1 FROM release_entry WHERE entry_id=? AND actual_mcm IS NOT NULL")) {
-            ps.setInt(1, entryId); try (ResultSet rs = ps.executeQuery()) { return rs.next(); }
-        }
-    }
-
-    /** { season, year } pairs that have at least one cycle (newest first). */
     public static List<String[]> seasonYears() throws SQLException {
         List<String[]> list = new ArrayList<>();
         String sql = "SELECT DISTINCT season, season_year FROM release_cycle ORDER BY season_year DESC, season";
@@ -1031,7 +630,7 @@ public class ReleaseDAO {
                  PreparedStatement entry = con.prepareStatement(entrySql)) {
                 LocalDate start = current.releaseStart();
                 int firstCycleId = 0;
-                List<PlanRevisionEntry> initialEntries = new ArrayList<>();
+                List<SeasonalPlanEntry> initialEntries = new ArrayList<>();
                 List<Cycle> createdCycles = new ArrayList<>();
                 for (int week = 0; week < current.weeks(); week++) {
                     BigDecimal weekly = BigDecimal.ZERO;
@@ -1073,7 +672,7 @@ public class ReleaseDAO {
                             find.setInt(1, id); find.setString(2, demand.code());
                             try (ResultSet rs = find.executeQuery()) {
                                 if (rs.next()) {
-                                    PlanRevisionEntry item = new PlanRevisionEntry(); item.cycleId = id; item.cycleNumber = highest + week + 1;
+                                    SeasonalPlanEntry item = new SeasonalPlanEntry(); item.cycleId = id; item.cycleNumber = highest + week + 1;
                                     item.entryId = rs.getInt(1); item.wuaCode = demand.code(); item.wuaName = demand.code();
                                     item.oldMcm = BigDecimal.ZERO.setScale(3); item.newMcm = plan[row][week];
                                     item.remainingMcm = demand.amount(); item.priority = demand.priority();
@@ -1096,7 +695,7 @@ public class ReleaseDAO {
                     try (ResultSet rs = ps.executeQuery()) { rs.next(); versionId = rs.getLong(1); }
                 }
                 try (PreparedStatement ps = con.prepareStatement("INSERT INTO release_plan_version_entry(version_id,cycle_id,entry_id,wua_code,old_mcm,new_mcm,remaining_mcm,priority) VALUES(?,?,?,?,?,?,?,?)")) {
-                    for (PlanRevisionEntry e : initialEntries) {
+                    for (SeasonalPlanEntry e : initialEntries) {
                         ps.setLong(1, versionId); ps.setInt(2, e.cycleId); ps.setInt(3, e.entryId); ps.setString(4, e.wuaCode);
                         ps.setBigDecimal(5, e.oldMcm); ps.setBigDecimal(6, e.newMcm); ps.setBigDecimal(7, e.remainingMcm); ps.setInt(8, e.priority); ps.addBatch();
                     }
@@ -1591,17 +1190,17 @@ public class ReleaseDAO {
      * @param notes   entryId -> remarks
      * @param reason  required when an already saved actual release (quantity or time) is changed
      */
-    public static Long saveActual(int cycleId, Map<Integer, BigDecimal> values, Map<Integer, LocalDateTime> times,
+    public static void saveActual(int cycleId, Map<Integer, BigDecimal> values, Map<Integer, LocalDateTime> times,
                                   Map<Integer, String> notes, String reason, String user)
             throws SQLException, ReleaseException {
 
-        return saveActual(cycleId, values, times, notes, reason, user, false);
+        saveActual(cycleId, values, times, notes, reason, user, false);
     }
 
-    public static Long saveActual(int cycleId, Map<Integer, BigDecimal> values, Map<Integer, LocalDateTime> times,
+    public static void saveActual(int cycleId, Map<Integer, BigDecimal> values, Map<Integer, LocalDateTime> times,
                                   Map<Integer, String> notes, String reason, String user, boolean finishWeek)
             throws SQLException, ReleaseException {
-        return tx(con -> {
+        tx(con -> {
             Cycle c = lockCycle(con, cycleId);
             if (finishWeek && GENERATED.equals(c.status)) {
                 if (!isSeasonalReleaseCycle(c)) {
@@ -1725,271 +1324,15 @@ public class ReleaseDAO {
                     ps.executeUpdate();
                 }
             }
-            BigDecimal planned = BigDecimal.ZERO;
-            for (Entry e : entries) planned = planned.add(e.finalMcm == null ? BigDecimal.ZERO : e.finalMcm);
-            boolean finalSeasonalWeek = c.remarks != null && c.remarks.contains("week 12 of 12");
-            Long revision = finishWeek && (total.compareTo(planned) < 0 || finalSeasonalWeek)
-                    ? proposeCarryForward(con, c, user) : null;
             if (finishWeek) close(con, cycleId, user);
-            return revision;
+            return null;
         });
-    }
-
-    private static boolean createSeasonExtensions(Connection con, Cycle source, String user) throws SQLException, ReleaseException {
-        LocalDate seasonEnd = SeasonSchedule.end(source.season, source.seasonYear);
-        LocalDate firstStart = source.endDate.plusDays(1);
-        if (!LocalDate.now(SeasonSchedule.INDIA).isBefore(seasonEnd.plusDays(1))
-                || !firstStart.isBefore(seasonEnd.plusDays(1))) return false;
-        int sourceWeek = seasonalWeekNumber(source);
-        if (sourceWeek < 12) return false;
-        Map<String, BigDecimal> approved = new LinkedHashMap<>();
-        Map<String, BigDecimal> released = new LinkedHashMap<>();
-        Map<String, Integer> priority = new LinkedHashMap<>();
-        try (PreparedStatement ps = con.prepareStatement("SELECT wua_code, MAX(accepted_mcm) FROM release_entry e "
-                + "JOIN release_cycle c ON c.cycle_id=e.cycle_id WHERE LOWER(c.season)=LOWER(?) AND c.season_year=? "
-                + "AND c.status<>'CANCELLED' AND c.cycle_number<=? GROUP BY wua_code")) {
-            ps.setString(1, source.season); ps.setInt(2, source.seasonYear); ps.setInt(3, source.cycleNumber);
-            try (ResultSet rs = ps.executeQuery()) { while (rs.next()) approved.put(rs.getString(1), rs.getBigDecimal(2)); }
-        }
-        try (PreparedStatement ps = con.prepareStatement("SELECT e.wua_code, COALESCE(SUM(e.actual_mcm),0) FROM release_entry e "
-                + "JOIN release_cycle c ON c.cycle_id=e.cycle_id WHERE LOWER(c.season)=LOWER(?) AND c.season_year=? "
-                + "AND c.status<>'CANCELLED' AND c.cycle_number<=? GROUP BY e.wua_code")) {
-            ps.setString(1, source.season); ps.setInt(2, source.seasonYear); ps.setInt(3, source.cycleNumber);
-            try (ResultSet rs = ps.executeQuery()) { while (rs.next()) released.put(rs.getString(1), rs.getBigDecimal(2)); }
-        }
-        try (PreparedStatement ps = con.prepareStatement("SELECT wua_code, COALESCE(release_priority,2) FROM wua")) {
-            try (ResultSet rs = ps.executeQuery()) { while (rs.next()) priority.put(rs.getString(1), rs.getInt(2)); }
-        }
-        List<String> codes = new ArrayList<>(approved.keySet()); codes.sort(String::compareTo);
-        List<SeasonReplanner.Need> needs = new ArrayList<>();
-        BigDecimal unmet = BigDecimal.ZERO;
-        for (String code : codes) {
-            BigDecimal remaining = SeasonReplanner.remainingRequirement(approved.get(code), List.of(released.getOrDefault(code, BigDecimal.ZERO)));
-            unmet = unmet.add(remaining);
-            needs.add(new SeasonReplanner.Need(code, remaining, Math.max(1, Math.min(3, priority.getOrDefault(code, 2)))));
-        }
-        BigDecimal cap = seasonAvailabilityCeiling(con, source.season, source.seasonYear).setScale(3, java.math.RoundingMode.DOWN);
-        if (unmet.signum() <= 0 || cap.signum() <= 0) return false;
-        long availableWeeks = (java.time.temporal.ChronoUnit.DAYS.between(firstStart, seasonEnd) / 7) + 1;
-        // Keep extensions short and tied to the outstanding quantity: a small
-        // remainder uses week 13, larger amounts can use weeks 13–14 or 13–15.
-        int weeks = (int) Math.min(availableWeeks,
-                Math.max(1, unmet.divide(cap, 0, java.math.RoundingMode.CEILING).intValue()));
-        if (weeks <= 0) return false;
-        List<BigDecimal> caps = new ArrayList<>(); for (int i = 0; i < weeks; i++) caps.add(cap);
-        SeasonReplanner.Result plan = SeasonReplanner.plan(needs, caps);
-        int number;
-        try (PreparedStatement ps = con.prepareStatement("SELECT COALESCE(MAX(cycle_number),0)+1 FROM release_cycle WHERE LOWER(season)=LOWER(?) AND season_year=?")) {
-            ps.setString(1, source.season); ps.setInt(2, source.seasonYear); try (ResultSet rs = ps.executeQuery()) { rs.next(); number = rs.getInt(1); }
-        }
-        String cycleSql = "INSERT INTO release_cycle(season,season_year,cycle_number,start_date,end_date,available_release_mcm,dam_id,remarks,created_by) VALUES(?,?,?,?,?,?,?,?,?) RETURNING cycle_id";
-        String entrySql = "INSERT INTO release_entry(cycle_id,wua_code,accepted_mcm,previous_release_mcm,remaining_before_mcm,selected,proposed_mcm,final_mcm,status,updated_by) VALUES(?,?,?,?,?,?,?,?,?,?)";
-        try (PreparedStatement cp = con.prepareStatement(cycleSql); PreparedStatement ep = con.prepareStatement(entrySql)) {
-            for (int week = 0; week < weeks; week++) {
-                LocalDate start = firstStart.plusWeeks(week), end = start.plusDays(6).isAfter(seasonEnd) ? seasonEnd : start.plusDays(6);
-                BigDecimal weekly = BigDecimal.ZERO; for (BigDecimal[] row : plan.amounts()) weekly = weekly.add(row[week]);
-                cp.setString(1, source.season); cp.setInt(2, source.seasonYear); cp.setInt(3, number + week); cp.setObject(4, start); cp.setObject(5, end);
-                cp.setBigDecimal(6, cap); cp.setString(7, source.damId);
-                cp.setString(8, "Seasonal extension, week " + (sourceWeek + week + 1)
-                        + " of " + (sourceWeek + availableWeeks)); cp.setString(9, user);
-                int id; try (ResultSet rs = cp.executeQuery()) { rs.next(); id = rs.getInt(1); }
-                setStatus(con, id, GENERATED, null, user, "Season extension generated from remaining approved demand");
-                for (int row = 0; row < codes.size(); row++) {
-                    String code = codes.get(row); BigDecimal amount = plan.amounts()[row][week];
-                    BigDecimal already = released.getOrDefault(code, BigDecimal.ZERO);
-                    BigDecimal remaining = SeasonReplanner.remainingRequirement(approved.get(code), List.of(already));
-                    ep.setInt(1, id); ep.setString(2, code); ep.setBigDecimal(3, approved.get(code)); ep.setBigDecimal(4, already);
-                    ep.setBigDecimal(5, remaining); ep.setBoolean(6, amount.signum() > 0); ep.setBigDecimal(7, amount); ep.setBigDecimal(8, amount);
-                    ep.setString(9, amount.signum() > 0 ? "PROPOSED" : "PENDING"); ep.setString(10, user); ep.addBatch();
-                }
-                ep.executeBatch();
-            }
-        }
-        return true;
-    }
-
-    /** Creates the next reviewable weeks from a closed seasonal week without reopening that historical cycle. */
-    public static Long createNextSeasonExtension(int sourceCycleId, String user) throws SQLException, ReleaseException {
-        return tx(con -> {
-            Cycle source = lockCycle(con, sourceCycleId);
-            requireStatus(source, CLOSED, "Only a closed cycle can start the next seasonal extension.");
-            if (!canCreateNextSeasonExtension(con, source))
-                throw new ReleaseException("No new week was created. The season may have ended, no water may be available, or an upcoming week may already exist.");
-            if (!createSeasonExtensions(con, source, user)) {
-                throw new ReleaseException("No extension was created: the season may have ended, no approved demand remains, or no water is available.");
-            }
-            Long revisionId = proposeCarryForward(con, source, user);
-            if (revisionId == null) throw new ReleaseException("The next week was created, but there is no future week available to review.");
-            return revisionId;
-        });
-    }
-
-    public static boolean canCreateNextSeasonExtension(int cycleId) throws SQLException {
-        Cycle source = getCycle(cycleId);
-        if (source == null || !CLOSED.equals(source.status)) return false;
-        try (Connection con = DatabaseConnection.getConnection()) {
-            return canCreateNextSeasonExtension(con, source);
-        }
-    }
-
-    private static boolean canCreateNextSeasonExtension(Connection con, Cycle source) throws SQLException {
-        int week = seasonalWeekNumber(source);
-        LocalDate seasonEnd = SeasonSchedule.end(source.season, source.seasonYear);
-        if (!isSeasonalReleaseCycle(source) || week < 12 || !LocalDate.now(SeasonSchedule.INDIA).isBefore(seasonEnd.plusDays(1))
-                || source.endDate == null || !source.endDate.isBefore(seasonEnd)) return false;
-        if (seasonAvailabilityCeiling(con, source.season, source.seasonYear).signum() <= 0) return false;
-        try (PreparedStatement ps = con.prepareStatement("SELECT 1 FROM release_cycle WHERE LOWER(season)=LOWER(?) AND season_year=? AND cycle_number>? AND status<>'CANCELLED' LIMIT 1")) {
-            ps.setString(1, source.season); ps.setInt(2, source.seasonYear); ps.setInt(3, source.cycleNumber);
-            try (ResultSet rs = ps.executeQuery()) { if (rs.next()) return false; }
-        }
-        String unmetSql = "SELECT COALESCE(SUM(GREATEST(approved-released,0)),0) FROM ("
-                + "SELECT e.wua_code,MAX(e.accepted_mcm) approved,SUM(COALESCE(e.actual_mcm,0)) released "
-                + "FROM release_entry e JOIN release_cycle c ON c.cycle_id=e.cycle_id "
-                + "WHERE LOWER(c.season)=LOWER(?) AND c.season_year=? AND c.cycle_number<=? "
-                + "AND (c.status='CLOSED' OR c.cycle_id=?) "
-                + "GROUP BY e.wua_code) remaining";
-        try (PreparedStatement ps = con.prepareStatement(unmetSql)) {
-            ps.setString(1, source.season); ps.setInt(2, source.seasonYear); ps.setInt(3, source.cycleNumber); ps.setInt(4, source.cycleId);
-            try (ResultSet rs = ps.executeQuery()) { return rs.next() && rs.getBigDecimal(1).signum() > 0; }
-        }
     }
 
     private static boolean isSeasonalReleaseCycle(Cycle cycle) {
         return cycle != null && cycle.remarks != null
-                && (cycle.remarks.startsWith("Seasonal plan, week ")
-                    || cycle.remarks.startsWith("Seasonal extension, week "));
+                && cycle.remarks.startsWith("Seasonal plan, week ");
     }
-
-    private static int seasonalWeekNumber(Cycle cycle) {
-        if (cycle == null || cycle.remarks == null) return -1;
-        Matcher matcher = Pattern.compile("week\\s+(\\d+)\\s+of\\s+\\d+", Pattern.CASE_INSENSITIVE)
-                .matcher(cycle.remarks);
-        return matcher.find() ? Integer.parseInt(matcher.group(1)) : -1;
-    }
-
-    private static Long proposeCarryForward(Connection con, Cycle source, String user) throws SQLException, ReleaseException {
-        LocalDate today = LocalDate.now(SeasonSchedule.INDIA);
-        List<Cycle> future = new ArrayList<>();
-        try (PreparedStatement ps = con.prepareStatement("SELECT * FROM release_cycle WHERE LOWER(season)=LOWER(?) "
-                + "AND season_year=? AND cycle_number>? AND status='SCHEDULE_GENERATED' AND start_date>? ORDER BY cycle_number FOR UPDATE")) {
-            ps.setString(1, source.season); ps.setInt(2, source.seasonYear); ps.setInt(3, source.cycleNumber); ps.setObject(4, today);
-            try (ResultSet rs = ps.executeQuery()) { while (rs.next()) future.add(mapCycle(rs)); }
-        }
-        if (future.isEmpty()) {
-            if (canCreateNextSeasonExtension(con, source)) {
-                if (createSeasonExtensions(con, source, user)) {
-                    return proposeCarryForward(con, source, user);
-                }
-            }
-            return null;
-        }
-
-        Map<String, BigDecimal> approved = new LinkedHashMap<>();
-        Map<String, Integer> priority = new LinkedHashMap<>();
-        Map<Integer, Map<String, Entry>> byWeek = new LinkedHashMap<>();
-        for (Cycle c : future) {
-            Map<String, Entry> week = new LinkedHashMap<>();
-            for (Entry e : loadEntries(con, c.cycleId)) {
-                if (e.actual != null) continue; // a week with an actual is immutable
-                week.put(e.wuaCode, e);
-                approved.merge(e.wuaCode, e.accepted, BigDecimal::max);
-                byWeek.putIfAbsent(c.cycleId, week);
-            }
-            byWeek.put(c.cycleId, week);
-        }
-        if (approved.isEmpty()) return null;
-        try (PreparedStatement ps = con.prepareStatement("SELECT wua_code, COALESCE(release_priority,2) FROM wua")) {
-            try (ResultSet rs = ps.executeQuery()) { while (rs.next()) priority.put(rs.getString(1), rs.getInt(2)); }
-        }
-        Map<String, BigDecimal> released = new LinkedHashMap<>();
-        try (PreparedStatement ps = con.prepareStatement("SELECT e.wua_code, COALESCE(SUM(e.actual_mcm),0) "
-                + "FROM release_entry e JOIN release_cycle c ON c.cycle_id=e.cycle_id "
-                + "WHERE LOWER(c.season)=LOWER(?) AND c.season_year=? AND c.cycle_number<=? "
-                + "AND c.status<>'CANCELLED' AND e.actual_mcm IS NOT NULL GROUP BY e.wua_code")) {
-            ps.setString(1, source.season); ps.setInt(2, source.seasonYear); ps.setInt(3, source.cycleNumber);
-            try (ResultSet rs = ps.executeQuery()) { while (rs.next()) released.put(rs.getString(1), rs.getBigDecimal(2)); }
-        }
-        List<String> codes = new ArrayList<>(approved.keySet());
-        codes.sort(String::compareTo);
-        List<SeasonReplanner.Need> needs = new ArrayList<>();
-        for (String code : codes) {
-            BigDecimal remain = SeasonReplanner.remainingRequirement(approved.get(code),
-                    List.of(released.getOrDefault(code, BigDecimal.ZERO)));
-            needs.add(new SeasonReplanner.Need(code, remain, Math.max(1, Math.min(3, priority.getOrDefault(code, 2)))));
-        }
-        BigDecimal planned = BigDecimal.ZERO;
-        BigDecimal actual = BigDecimal.ZERO;
-        for (Entry e : loadEntries(con, source.cycleId)) {
-            planned = planned.add(e.finalMcm == null ? BigDecimal.ZERO : e.finalMcm);
-            actual = actual.add(e.actual == null ? BigDecimal.ZERO : e.actual);
-        }
-        // Include all scheduled water still outstanding since the most recently
-        // accepted carry-forward plan. This preserves earlier shortfalls when a
-        // proposed revision has not yet been accepted.
-        int acceptedThroughCycle = lastAcceptedCarryCycle(con, source.season, source.seasonYear, source.cycleNumber);
-        BigDecimal carryPool = outstandingCarry(con, source.season, source.seasonYear,
-                source.cycleId, source.cycleNumber, acceptedThroughCycle);
-        BigDecimal perWeekCarry = carryPool.divide(BigDecimal.valueOf(future.size()), 3, java.math.RoundingMode.DOWN);
-        BigDecimal carryAssigned = BigDecimal.ZERO;
-        List<BigDecimal> caps = new ArrayList<>();
-        BigDecimal ceiling = seasonAvailabilityCeiling(con, source.season, source.seasonYear);
-        for (int i = 0; i < future.size(); i++) {
-            BigDecimal oldCap = future.get(i).available == null ? BigDecimal.ZERO : future.get(i).available;
-            BigDecimal carry = i == future.size() - 1 ? carryPool.subtract(carryAssigned) : perWeekCarry;
-            caps.add(oldCap.add(carry).min(ceiling)); carryAssigned = carryAssigned.add(carry);
-        }
-        SeasonReplanner.Result plan = SeasonReplanner.plan(needs, caps);
-        BigDecimal delta = planned.subtract(actual).setScale(3, java.math.RoundingMode.HALF_UP);
-        String reason = "Cycle " + source.cycleNumber + " released "
-                + actual.setScale(3, java.math.RoundingMode.HALF_UP).toPlainString() + " instead of "
-                + planned.setScale(3, java.math.RoundingMode.HALF_UP).toPlainString()
-                + " MCM; " + carryPool.setScale(3, java.math.RoundingMode.HALF_UP).toPlainString()
-                + " MCM of outstanding scheduled water carried forward.";
-        int versionNo;
-        try (PreparedStatement ps = con.prepareStatement("SELECT COALESCE(MAX(version_no),0)+1 FROM release_plan_version WHERE LOWER(season)=LOWER(?) AND season_year=?")) {
-            ps.setString(1, source.season); ps.setInt(2, source.seasonYear);
-            try (ResultSet rs = ps.executeQuery()) { rs.next(); versionNo = rs.getInt(1); }
-        }
-        long versionId;
-        try (PreparedStatement ps = con.prepareStatement("INSERT INTO release_plan_version(season,season_year,version_no,source_cycle_id,status,reason,created_by) "
-                + "VALUES(?,?,?,?,'PROPOSED',?,?) RETURNING version_id")) {
-            ps.setString(1, source.season); ps.setInt(2, source.seasonYear); ps.setInt(3, versionNo); ps.setInt(4, source.cycleId);
-            ps.setString(5, reason); ps.setString(6, user); try (ResultSet rs = ps.executeQuery()) { rs.next(); versionId = rs.getLong(1); }
-        }
-        String insert = "INSERT INTO release_plan_version_entry(version_id,cycle_id,entry_id,wua_code,old_mcm,new_mcm,remaining_mcm,priority) VALUES(?,?,?,?,?,?,?,?)";
-        try (PreparedStatement ps = con.prepareStatement(insert)) {
-            for (int week = 0; week < future.size(); week++) {
-                Cycle c = future.get(week);
-                for (int row = 0; row < codes.size(); row++) {
-                    String code = codes.get(row);
-                    Entry e = byWeek.getOrDefault(c.cycleId, Map.of()).get(code);
-                    if (e == null) continue;
-                    ps.setLong(1, versionId); ps.setInt(2, c.cycleId); ps.setInt(3, e.entryId); ps.setString(4, code);
-                    ps.setBigDecimal(5, e.finalMcm == null ? BigDecimal.ZERO : e.finalMcm);
-                    ps.setBigDecimal(6, plan.amounts()[row][week]); ps.setBigDecimal(7, needs.get(row).remainingMcm());
-                    ps.setInt(8, needs.get(row).priority()); ps.addBatch();
-                }
-            }
-            ps.executeBatch();
-        }
-        try (PreparedStatement ps = con.prepareStatement("INSERT INTO release_plan_version_cycle(version_id,cycle_id,old_start_date,new_start_date,old_end_date,new_end_date,old_available_mcm,new_available_mcm) VALUES(?,?,?,?,?,?,?,?)")) {
-            for (int i = 0; i < future.size(); i++) {
-                Cycle c = future.get(i); ps.setLong(1, versionId); ps.setInt(2, c.cycleId);
-                ps.setObject(3, c.startDate); ps.setObject(4, c.startDate); ps.setObject(5, c.endDate); ps.setObject(6, c.endDate);
-                ps.setBigDecimal(7, c.available); ps.setBigDecimal(8, caps.get(i)); ps.addBatch();
-            }
-            ps.executeBatch();
-        }
-        try (PreparedStatement ps = con.prepareStatement("INSERT INTO release_plan_shortfall(version_id,wua_code,amount_mcm,reason) VALUES(?,?,?,?)")) {
-            for (Map.Entry<String, BigDecimal> e : plan.shortfallByWua().entrySet()) {
-                ps.setLong(1, versionId); ps.setString(2, e.getKey()); ps.setBigDecimal(3, e.getValue());
-                ps.setString(4, "Approved requirement exceeds the remaining water available this season."); ps.addBatch();
-            }
-            ps.executeBatch();
-        }
-        return versionId;
-    }
-
     private static boolean sameMinute(LocalDateTime a, Timestamp b) {
         if (a == null || b == null) { return a == null && b == null; }
         return a.truncatedTo(ChronoUnit.MINUTES).equals(b.toLocalDateTime().truncatedTo(ChronoUnit.MINUTES));
